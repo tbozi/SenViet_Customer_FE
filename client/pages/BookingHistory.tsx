@@ -41,6 +41,7 @@ import {
 } from "@/lib/bookings";
 import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
+import { API_BASE_URL } from "@/lib/serviceUrls";
 import { useCancelCustomerBookingMutation, useGetMyBookingsQuery, BookingResponseDto } from "@/services/bookingApi";
 
 const VIETNAMESE_BANKS = [
@@ -280,11 +281,10 @@ export default function BookingHistory() {
 
     let cancelled = false;
     const checkPendingOrders = async () => {
-      const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8081";
       let anyUpdated = false;
       for (const b of pendingList) {
         try {
-          const res = await fetch(`${apiUrl}/payment/check-order-status/${encodeURIComponent(b.id)}`);
+          const res = await fetch(`${API_BASE_URL}/payment/check-order-status/${encodeURIComponent(b.id)}`);
           if (!res.ok) continue;
           const json = await res.json();
           const data = json?.data || json;

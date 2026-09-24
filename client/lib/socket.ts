@@ -1,8 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import { store } from "@/store";
 import { baseApi } from "@/services/baseApi";
-
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:8085";
+import { SOCKET_URL } from "@/lib/serviceUrls";
 
 let socket: Socket | null = null;
 
@@ -119,6 +118,10 @@ export function initCustomerSocket(
   accountId?: number | string,
   email?: string
 ) {
+  if (!SOCKET_URL) {
+    return null;
+  }
+
   const effectiveToken = token || localStorage.getItem("senviet_token") || localStorage.getItem("accessToken") || "";
 
   const joinRooms = (sock: Socket) => {

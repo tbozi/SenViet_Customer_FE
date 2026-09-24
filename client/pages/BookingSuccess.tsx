@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import BookingStepper from "@/components/BookingStepper";
 import { formatVnd } from "@/data/hotels";
 import { formatDisplayDate } from "@/lib/dateTime";
+import { API_BASE_URL } from "@/lib/serviceUrls";
 import {
   getBookings,
   isRoomSpecificFee,
@@ -33,8 +34,6 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8081";
 
 function dateTime(date: string, time: string, isEn = false) {
   return `${time}, ${new Date(`${date}T12:00:00`).toLocaleDateString(isEn ? "en-US" : "vi-VN")}`;
