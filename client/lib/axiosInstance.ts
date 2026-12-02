@@ -10,7 +10,7 @@ const axiosInstance = axios.create({
 // Tự động đính JWT token vào mọi request
 axiosInstance.interceptors.request.use((config) => {
   const token = localStorage.getItem("senviet_token");
-  if (token) {
+  if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;

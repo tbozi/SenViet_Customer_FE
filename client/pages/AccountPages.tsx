@@ -360,7 +360,13 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
 
     const result = await login(email, password);
     if (!result.ok) {
-      setError("auth.invalidCredentials");
+      setError(
+        result.error === "not_customer"
+          ? "auth.customerAccountOnly"
+          : result.error === "profile_unavailable"
+            ? "auth.customerProfileUnavailable"
+            : "auth.invalidCredentials",
+      );
       return;
     }
     navigate(from);
@@ -785,23 +791,9 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             </p>
           )}
           {error && (
-            <div className="space-y-2">
-              <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                {localizedMessage(error)}
-              </p>
-              {mode === "login" && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/50 p-3 text-xs text-amber-800 dark:text-amber-300 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
-                  {t("auth.forgotPasswordPrompt")}{" "}
-                  <Link
-                    to="/forgot-password"
-                    state={{ from, email: email.trim() }}
-                    className="font-bold text-primary underline hover:text-gold"
-                  >
-                    {t("auth.resetPasswordLink")}
-                  </Link>
-                </div>
-              )}
-            </div>
+            <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {localizedMessage(error)}
+            </p>
           )}
           {mode === "register" && accountStep && (
             <button

@@ -115,10 +115,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         phone: data.phone,
       };
 
-      persistSession(loggedUser, jwtToken);
-
       try {
-        const profileRes = await axiosInstance.get("/customer/me/profile").catch(() => axiosInstance.get("/users/me/profile"));
+        const profileRes = await axiosInstance.get("/customer/me/profile", {
+          headers: { Authorization: `Bearer ${jwtToken}` },
+        });
         const profile = profileRes.data.result;
         const fullUser: AuthUser = {
           userId: profile.id || profile.userId || data.id || 0,
@@ -131,8 +131,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           cccd: profile.cccd,
         };
         persistSession(fullUser, jwtToken);
-      } catch {
-        // profile load thất bại cũng không sao, vẫn login được
+      } catch (profileError: any) {
+        persistSession(null, null);
+        const profileCode = Number(profileError.response?.data?.code);
+        if (
+          profileError.response?.status === 403 ||
+          profileCode === 2002 ||
+          profileCode === 3004
+        ) {
+          return { ok: false, error: "not_customer" };
+        }
+        return { ok: false, error: "profile_unavailable" };
       }
 
       return { ok: true };

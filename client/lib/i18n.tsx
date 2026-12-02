@@ -174,6 +174,10 @@ const dictionaries = {
         "Hồ sơ khách hàng đã tồn tại. Vui lòng bổ sung email và mật khẩu.",
       newCustomer: "Có thể tiếp tục nhập email và mật khẩu.",
       invalidCredentials: "Sai tài khoản hoặc mật khẩu. Vui lòng kiểm tra lại.",
+      customerAccountOnly:
+        "Đây không phải tài khoản khách hàng. Vui lòng đăng nhập bằng tài khoản khách hàng.",
+      customerProfileUnavailable:
+        "Không thể kiểm tra hồ sơ khách hàng lúc này. Vui lòng thử lại.",
       emailExists: "Email này đã được đăng ký.",
       phoneExists: "Số điện thoại này đã được đăng ký.",
       verificationPending:
@@ -380,6 +384,10 @@ const dictionaries = {
       newCustomer:
         "You can continue by entering an email address and password.",
       invalidCredentials: "Incorrect email or password. Please try again.",
+      customerAccountOnly:
+        "This is not a customer account. Please sign in with a customer account.",
+      customerProfileUnavailable:
+        "We couldn't verify the customer profile right now. Please try again.",
       emailExists: "This email address is already registered.",
       phoneExists: "This phone number is already registered.",
       verificationPending:
