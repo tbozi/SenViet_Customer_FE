@@ -8,12 +8,11 @@ import { useAuth } from "@/lib/auth";
 import axiosInstance from "@/lib/axiosInstance";
 import { formatVnd } from "@/data/hotels";
 
-const tierLabels: Record<string, { name: string; color: string; badge: string; nextTier?: string; nextSpend: number }> = {
-  STANDARD: { name: "Hạng Tiêu Chuẩn (Standard)", color: "text-blue-500", badge: "bg-blue-100 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300", nextTier: "Hạng Bạc (Silver)", nextSpend: 10000000 },
-  SILVER: { name: "Hạng Bạc (Lotus Silver)", color: "text-slate-400", badge: "bg-slate-100 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100", nextTier: "Hạng Vàng (Gold)", nextSpend: 30000000 },
-  GOLD: { name: "Hạng Vàng (Lotus Gold)", color: "text-amber-500", badge: "bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300", nextTier: "Hạng Bạch Kim (Platinum)", nextSpend: 60000000 },
-  PLATINUM: { name: "Hạng Bạch Kim (Platinum)", color: "text-purple-500", badge: "bg-purple-100 text-purple-800", nextTier: "Hạng Kim Cương (Diamond)", nextSpend: 100000000 },
-  DIAMOND: { name: "Hạng Kim Cương (Diamond)", color: "text-emerald-500", badge: "bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300", nextSpend: 0 },
+const tierLabels: Record<string, { name: string; color: string; badge: string; minSpend: number; nextTier?: string; nextSpend: number }> = {
+  BRONZE: { name: "Hạng Đồng (Bronze)", color: "text-amber-700", badge: "bg-amber-100 text-amber-800", minSpend: 0, nextTier: "Hạng Bạc (Silver)", nextSpend: 5000000 },
+  SILVER: { name: "Hạng Bạc (Silver)", color: "text-slate-400", badge: "bg-slate-100 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100", minSpend: 5000000, nextTier: "Hạng Vàng (Gold)", nextSpend: 15000000 },
+  GOLD: { name: "Hạng Vàng (Gold)", color: "text-amber-500", badge: "bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300", minSpend: 15000000, nextTier: "Hạng Bạch Kim (Platinum)", nextSpend: 40000000 },
+  PLATINUM: { name: "Hạng Bạch Kim (Platinum)", color: "text-purple-500", badge: "bg-purple-100 text-purple-800", minSpend: 40000000, nextSpend: 0 },
 };
 
 export default function LoyaltyPage() {
@@ -37,19 +36,19 @@ export default function LoyaltyPage() {
   );
 
   const localSpend = bookings
-    .filter((item) => item.status !== "cancelled")
+    .filter((item) => item.status === "completed")
     .reduce((total, item) => total + item.total, 0);
 
   const totalSpend = profile?.totalSpent ?? localSpend;
   const totalBookings = profile?.totalBookings ?? bookings.length;
   const points = Math.floor(totalSpend / 10000);
 
-  const tierKey = profile?.loyaltyTier || (points >= 5000 ? "GOLD" : points >= 2000 ? "SILVER" : "STANDARD");
-  const currentTier = tierLabels[tierKey] || tierLabels.STANDARD;
+  const tierKey = totalSpend >= 40000000 ? "PLATINUM" : totalSpend >= 15000000 ? "GOLD" : totalSpend >= 5000000 ? "SILVER" : "BRONZE";
+  const currentTier = tierLabels[tierKey];
 
-  const nextSpendTarget = currentTier.nextSpend || 10000000;
+  const nextSpendTarget = currentTier.nextSpend;
   const progressPercent = currentTier.nextSpend
-    ? Math.min(100, Math.round((totalSpend / nextSpendTarget) * 100))
+    ? Math.min(100, Math.max(0, Math.round(((totalSpend - currentTier.minSpend) / (nextSpendTarget - currentTier.minSpend)) * 100)))
     : 100;
 
   if (!user) {

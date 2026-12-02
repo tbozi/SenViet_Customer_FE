@@ -154,6 +154,23 @@ export function updateBooking(id: string, patch: Partial<Booking>) {
   }
 }
 
+export function mergeServerBookings<T extends { id: string | number; createdAt?: string }>(
+  serverBookings: T[],
+  localBookings: T[],
+) {
+  const localById = new Map(localBookings.map((booking) => [String(booking.id), booking]));
+  return serverBookings
+    .map((booking) => ({
+      ...localById.get(String(booking.id)),
+      ...booking,
+    }))
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt || 0).getTime() -
+        new Date(a.createdAt || 0).getTime(),
+    );
+}
+
 export function calculateNights(checkIn: string, checkOut: string) {
   if (!checkIn || !checkOut) return 0;
   const start = new Date(`${checkIn}T14:00:00`).getTime();

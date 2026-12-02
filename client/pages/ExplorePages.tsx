@@ -135,7 +135,7 @@ export function Offers() {
 
   // Search and filter states
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedHotel, setSelectedHotel] = useState<string>("all");
+  const [selectedHotel, setSelectedHotel] = useState<string>("system");
   const [selectedType, setSelectedType] = useState<string>("all");
 
   const filteredOffers = useMemo(() => {
@@ -327,7 +327,6 @@ export function Offers() {
                   onChange={(e) => setSelectedHotel(e.target.value)}
                   className="w-full rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 px-4 py-2.5 text-sm font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-xs cursor-pointer"
                 >
-                  <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">{isVietnamese ? "🏨 Tất cả chi nhánh & khách sạn" : "🏨 All hotels & branches"}</option>
                   <option value="system" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">{isVietnamese ? "⭐ Toàn hệ thống Sen Việt" : "⭐ Entire Sen Việt system"}</option>
                   {publicHotels.map((h) => (
                     <option key={h.id} value={String(h.id)}>
@@ -363,12 +362,12 @@ export function Offers() {
                 </button>
               ))}
 
-              {(searchTerm || selectedHotel !== "all" || selectedType !== "all") && (
+              {(searchTerm || selectedHotel !== "system" || selectedType !== "all") && (
                 <button
                   type="button"
                   onClick={() => {
                     setSearchTerm("");
-                    setSelectedHotel("all");
+                    setSelectedHotel("system");
                     setSelectedType("all");
                   }}
                   className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary underline hover:text-gold"
@@ -404,7 +403,7 @@ export function Offers() {
                 type="button"
                 onClick={() => {
                   setSearchTerm("");
-                  setSelectedHotel("all");
+                  setSelectedHotel("system");
                   setSelectedType("all");
                 }}
                 className="mt-4 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"

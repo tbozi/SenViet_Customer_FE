@@ -1,4 +1,4 @@
-import { baseApi } from "./baseApi";
+import { baseApi, type ApiResponse } from "./baseApi";
 
 export interface BookingServiceRequestDto {
   serviceId: number | string;
@@ -109,6 +109,7 @@ export const bookingApi = baseApi.injectEndpoints({
         url: "/bookings/my",
         method: "GET",
       }),
+      transformResponse: (response: ApiResponse<BookingResponseDto[]>) => response.result || [],
       providesTags: ["Booking"],
     }),
     updateCancellationBankDetails: builder.mutation<

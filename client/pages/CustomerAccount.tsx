@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { getBookings, Booking } from "@/lib/bookings";
+import { getBookings, mergeServerBookings, Booking } from "@/lib/bookings";
 import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 import { useGetMyBookingsQuery } from "@/services/bookingApi";
@@ -44,6 +44,9 @@ export default function CustomerAccount() {
 
   const { data: serverBookings } = useGetMyBookingsQuery(undefined, {
     skip: !user,
+    pollingInterval: 5000,
+    refetchOnMountOrArgChange: true,
+    refetchOnFocus: true,
   });
 
   const { data: savedPromosBackend, refetch: refetchSavedPromos } =
@@ -57,7 +60,7 @@ export default function CustomerAccount() {
     const local = user
       ? getBookings().filter((item) => item.userEmail === user.email)
       : [];
-    if (!serverBookings || !Array.isArray(serverBookings) || serverBookings.length === 0) {
+    if (!serverBookings || !Array.isArray(serverBookings)) {
       setBookings(local);
       return;
     }
@@ -136,30 +139,7 @@ export default function CustomerAccount() {
       };
     });
 
-    const map = new Map<string, Booking>();
-    for (const b of local) {
-      map.set(String(b.id), b);
-    }
-    for (const sb of serverMapped) {
-      const existing = map.get(String(sb.id));
-      if (existing) {
-        map.set(String(sb.id), {
-          ...existing,
-          status: sb.status,
-          total: sb.total || existing.total,
-          roomTotal: sb.roomTotal || existing.roomTotal,
-        });
-      } else {
-        map.set(String(sb.id), sb);
-      }
-    }
-
-    const merged = Array.from(map.values()).sort(
-      (a, b) =>
-        new Date(b.createdAt || 0).getTime() -
-        new Date(a.createdAt || 0).getTime(),
-    );
-    setBookings(merged);
+    setBookings(mergeServerBookings(serverMapped, local));
   }, [user?.email, user?.name, serverBookings]);
 
   const active = useMemo(

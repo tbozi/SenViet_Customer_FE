@@ -33,6 +33,7 @@ import {
   getBookings,
   getCancellationPolicy,
   isRoomSpecificFee,
+  mergeServerBookings,
   updateBooking,
   type Booking,
   type BookingStatus,
@@ -145,7 +146,7 @@ export default function BookingHistory() {
     const local = getBookings()
       .filter((item) => user ? item.userEmail === user.email : (!item.userEmail || item.userEmail === 'guest'))
       .map((item) => ({ ...item, vat: 0 }));
-    if (!serverBookings || !Array.isArray(serverBookings) || serverBookings.length === 0) {
+    if (!serverBookings || !Array.isArray(serverBookings)) {
       setBookings(local);
       return;
     }
@@ -211,61 +212,54 @@ export default function BookingHistory() {
       };
     });
 
-    const map = new Map<string, Booking>();
-    for (const b of local) {
-      map.set(String(b.id), b);
-    }
-    for (const sb of serverMapped) {
-      const existing = map.get(String(sb.id));
-      if (existing) {
-        const correctedRoomTotal = Number(sb.roomTotal) > 0 ? Number(sb.roomTotal) : existing.roomTotal;
-        const correctedServiceFee = Number(sb.serviceFee) > 0 ? Number(sb.serviceFee) : existing.serviceFee;
-        const correctedDiscount = Number(sb.discount) > 0 ? Number(sb.discount) : existing.discount;
-        const correctedTotal = Number(sb.total) > 0 ? Number(sb.total) : existing.total;
+    const localById = new Map(local.map((booking) => [String(booking.id), booking]));
+    const merged = mergeServerBookings(serverMapped, local).map((booking) => {
+      const existing = localById.get(String(booking.id));
+      const correctedRoomTotal = Number(booking.roomTotal);
+      const correctedServiceFee = Number(booking.serviceFee);
+      const correctedDiscount = Number(booking.discount);
+      const correctedTotal = Number(booking.total);
 
-        let updatedRoomSelections = existing.roomSelections;
-        if (updatedRoomSelections && updatedRoomSelections.length > 0) {
-          updatedRoomSelections = updatedRoomSelections.map((sel) => {
-            const stayNights = Math.max(1, sel.nights || existing.nights || 1);
-            const properNightly = Math.round(correctedRoomTotal / (stayNights * Math.max(1, sel.quantity || 1)));
-            return {
-              ...sel,
-              nightlyPrice: properNightly > 0 ? properNightly : sel.nightlyPrice,
-              stays: (sel.stays || []).map((stay) => ({
-                ...stay,
-                nightlyPrice: properNightly > 0 ? properNightly : stay.nightlyPrice,
-                stayTotal: properNightly > 0 ? properNightly * stayNights : stay.stayTotal,
-                services: (stay.services || []).filter((s) => (s.total && s.total > 0) || (s.name && !s.name.includes("Dịch vụ phòng"))),
-              })),
-            };
-          });
-        }
+      if (!existing) {
+        return {
+          ...booking,
+          services: correctedServiceFee > 0
+            ? [{ id: "srv_buffet", name: "Ăn sáng Buffet", category: "Ẩm thực", quantity: 2, unitPrice: 150000, total: correctedServiceFee }]
+            : [],
+        };
+      }
 
-        const updatedServices = (existing.services || []).filter((s) => (s.total && s.total > 0) || (s.name && !s.name.includes("Dịch vụ phòng")));
-
-        map.set(String(sb.id), {
-          ...existing,
-          status: sb.status,
-          vat: 0,
-          roomPrice: correctedRoomTotal,
-          roomTotal: correctedRoomTotal,
-          serviceFee: correctedServiceFee,
-          discount: correctedDiscount,
-          total: correctedTotal,
-          roomSelections: updatedRoomSelections,
-          services: updatedServices.length > 0 ? updatedServices : (correctedServiceFee > 0 ? [{ id: "srv_buffet", name: "Ăn sáng Buffet", category: "Ẩm thực", quantity: 2, unitPrice: 150000, total: correctedServiceFee }] : []),
-        });
-      } else {
-        map.set(String(sb.id), {
-          ...sb,
-          services: Number(sb.serviceFee) > 0 ? [{ id: "srv_buffet", name: "Ăn sáng Buffet", category: "Ẩm thực", quantity: 2, unitPrice: 150000, total: Number(sb.serviceFee) }] : [],
+      let updatedRoomSelections = existing.roomSelections;
+      if (updatedRoomSelections && updatedRoomSelections.length > 0) {
+        updatedRoomSelections = updatedRoomSelections.map((sel) => {
+          const stayNights = Math.max(1, sel.nights || existing.nights || 1);
+          const properNightly = Math.round(correctedRoomTotal / (stayNights * Math.max(1, sel.quantity || 1)));
+          return {
+            ...sel,
+            nightlyPrice: properNightly > 0 ? properNightly : sel.nightlyPrice,
+            stays: (sel.stays || []).map((stay) => ({
+              ...stay,
+              nightlyPrice: properNightly > 0 ? properNightly : stay.nightlyPrice,
+              stayTotal: properNightly > 0 ? properNightly * stayNights : stay.stayTotal,
+              services: (stay.services || []).filter((s) => (s.total && s.total > 0) || (s.name && !s.name.includes("Dịch vụ phòng"))),
+            })),
+          };
         });
       }
-    }
 
-    const merged = Array.from(map.values()).sort(
-      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-    );
+      const updatedServices = (existing.services || []).filter((s) => (s.total && s.total > 0) || (s.name && !s.name.includes("Dịch vụ phòng")));
+      return {
+        ...booking,
+        vat: 0,
+        roomPrice: correctedRoomTotal,
+        roomTotal: correctedRoomTotal,
+        serviceFee: correctedServiceFee,
+        discount: correctedDiscount,
+        total: correctedTotal,
+        roomSelections: updatedRoomSelections,
+        services: updatedServices.length > 0 ? updatedServices : (correctedServiceFee > 0 ? [{ id: "srv_buffet", name: "Ăn sáng Buffet", category: "Ẩm thực", quantity: 2, unitPrice: 150000, total: correctedServiceFee }] : []),
+      };
+    });
     setBookings(merged);
     try {
       localStorage.setItem('senviet_bookings', JSON.stringify(merged));
