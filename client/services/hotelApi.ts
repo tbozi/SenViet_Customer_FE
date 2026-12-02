@@ -70,16 +70,9 @@ export const hotelApi = baseApi.injectEndpoints({
                     roomTotalPrices.length > 0
                       ? Math.min(...roomTotalPrices)
                       : hotel.startingPrice;
-                  const fallbackImages = roomsData
-                    .map((r) => r.defaultImageUrl)
-                    .filter((u): u is string => Boolean(u));
                   return {
                     ...hotel,
                     startingPrice: minRoomPrice ?? hotel.startingPrice,
-                    imageUrls:
-                      hotel.imageUrls && hotel.imageUrls.length > 0
-                        ? hotel.imageUrls
-                        : fallbackImages,
                   };
                 }
               } catch {

@@ -62,9 +62,7 @@ export function HeroCinematicSlider({
     if (beHotels && beHotels.length > 0) {
       return beHotels.map((h) => ({
         id: String(h.id),
-        image:
-          h.imageUrls?.[0] ||
-          "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?q=80&w=2200&auto=format&fit=crop",
+        image: h.imageUrls?.[0] || "",
         tagline: {
           vi: `${h.name.toUpperCase()}${h.provinceName ? ` • ${h.provinceName.toUpperCase()}` : ""}`,
           en: `${h.name.toUpperCase()}${h.provinceName ? ` • ${h.provinceName.toUpperCase()}` : ""}`,
@@ -155,14 +153,16 @@ export function HeroCinematicSlider({
           className="absolute inset-0 z-0 overflow-hidden"
         >
           {/* Ken Burns Slow Zoom Motion (1.0 -> 1.07 over 7s) */}
-          <motion.img
-            src={activeSlide.image}
-            alt={activeSlide.title[isEn ? "en" : "vi"]}
-            initial={{ scale: 1 }}
-            animate={{ scale: 1.07 }}
-            transition={{ duration: 7, ease: [0.16, 1, 0.3, 1] }}
-            className="h-full w-full object-cover object-center"
-          />
+          {activeSlide.image && (
+            <motion.img
+              src={activeSlide.image}
+              alt={activeSlide.title[isEn ? "en" : "vi"]}
+              initial={{ scale: 1 }}
+              animate={{ scale: 1.07 }}
+              transition={{ duration: 7, ease: [0.16, 1, 0.3, 1] }}
+              className="h-full w-full object-cover object-center"
+            />
+          )}
 
           {/* Luxury Dual Gradient Overlays for High-Contrast Text Readability */}
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-slate-950/30" />

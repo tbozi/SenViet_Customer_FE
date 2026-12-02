@@ -1085,9 +1085,7 @@ export default function HotelDetails() {
           : "Five-star hospitality by Sen Việt.",
         price: beMatch.startingPrice ?? 0,
         rating: Number((beMatch as any).averageRating ?? (beMatch as any).rating ?? 0),
-        image:
-          beMatch.imageUrls?.[0] ||
-          "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?q=80&w=1200",
+        image: beMatch.imageUrls?.[0] || "",
         imageUrls: beMatch.imageUrls || [],
         amenities: Array.isArray((beMatch as any).amenities) ? (beMatch as any).amenities : [],
       };
@@ -1211,33 +1209,8 @@ export default function HotelDetails() {
       }
     });
 
-    if (list.length === 0) {
-      roomList.forEach((rm) => {
-        const rmImgs = rm.images && rm.images.length > 0 ? rm.images : rm.image ? [rm.image] : [];
-        rmImgs.forEach((url) => {
-          if (url && !list.some((item) => item.url === url)) {
-            list.push({
-              url,
-              captionVi: `${rm.nameVi || rm.name} - ${hotel?.name || "Sen Việt"}`,
-              captionEn: `${rm.name || rm.nameVi} - ${hotel?.name || "Sen Viet"}`,
-              category: "rooms",
-            });
-          }
-        });
-      });
-    }
-
-    if (list.length === 0 && hotel?.image) {
-      list.push({
-        url: hotel.image,
-        captionVi: `${hotel.name} - Ảnh đại diện`,
-        captionEn: `${hotel.name} - Featured Photo`,
-        category: "architecture",
-      });
-    }
-
     return list;
-  }, [hotel, roomList]);
+  }, [hotel]);
 
 
 
@@ -1315,9 +1288,7 @@ export default function HotelDetails() {
           descriptionEn: beH.address || "",
           price: beH.startingPrice ?? 0,
           rating: Number((beH as any).averageRating ?? (beH as any).rating ?? 0),
-          image:
-            beH.imageUrls?.[0] ||
-            "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?q=80&w=1200",
+          image: beH.imageUrls?.[0] || "",
           amenities: Array.isArray((beH as any).amenities) ? (beH as any).amenities : [],
         })),
     [beHotels, hotel?.id],
@@ -1695,6 +1666,7 @@ export default function HotelDetails() {
 
       {/* ====== Luxury Photo Mosaic Grid & Interactive Lightbox ====== */}
 
+      {allGalleryItems.length > 0 && (
       <section className="mt-6">
 
         <div className="relative grid grid-cols-1 gap-2.5 overflow-hidden rounded-3xl md:h-[480px] md:grid-cols-4 md:grid-rows-2">
@@ -1715,7 +1687,7 @@ export default function HotelDetails() {
 
             <img
 
-              src={allGalleryItems[0]?.url || hotel.image}
+              src={allGalleryItems[0].url}
 
               alt={isEn ? allGalleryItems[0]?.captionEn : allGalleryItems[0]?.captionVi}
 
@@ -1840,6 +1812,7 @@ export default function HotelDetails() {
         </div>
 
       </section>
+      )}
 
 
 

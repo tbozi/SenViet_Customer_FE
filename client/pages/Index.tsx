@@ -39,9 +39,7 @@ export default function Index() {
         descriptionEn: beH.phone ? `Branch hotline: ${beH.phone}` : "",
         price: beH.startingPrice ?? 0,
         rating: Number((beH as any).averageRating ?? (beH as any).rating ?? 0),
-        image:
-          beH.imageUrls?.[0] ||
-          "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?q=80&w=1200",
+        image: beH.imageUrls?.[0] || "",
         amenities: Array.isArray((beH as any).amenities) ? (beH as any).amenities : [],
       }));
     }

@@ -135,14 +135,13 @@ export function CinematicParallaxBreak() {
                     onClick={() => setShowVideoModal(false)}
                     className="group relative overflow-hidden rounded-2xl border border-white/10 bg-slate-950"
                   >
-                    <img
-                      src={
-                        h.imageUrls?.[0] ||
-                        "https://images.unsplash.com/photo-1571896349842-33c89424de2d?q=80&w=1200&auto=format&fit=crop"
-                      }
-                      alt={h.name}
-                      className="h-44 w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
+                    {h.imageUrls?.[0] && (
+                      <img
+                        src={h.imageUrls[0]}
+                        alt={h.name}
+                        className="h-44 w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
                     <div className="absolute bottom-3 left-3 right-3">
                       <div className="font-display text-base font-bold text-white">{h.name}</div>
