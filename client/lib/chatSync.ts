@@ -197,8 +197,8 @@ export function deriveContextualQuickReplies(lastBotText: string, isEn: boolean,
     lower.includes("promo")
   ) {
     return isEn
-      ? ["No promo code", "View available promos", "Apply DEMO2K"]
-      : ["Không có mã ưu đãi", "Xem mã giảm giá hiện có", "Áp dụng mã DEMO2K"];
+      ? ["No promo code", "View available promos"]
+      : ["Không có mã ưu đãi", "Xem mã giảm giá hiện có"];
   }
 
   if (

@@ -49,9 +49,9 @@ export const promotionApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<PromotionItem[]>) => response.result || [],
       providesTags: ["Promotion"],
     }),
-    getMySavedPromotions: builder.query<SavedPromotionItem[], number | string | void>({
-      query: (customerId) => ({
-        url: customerId ? `/customer-promotions/customer/${customerId}` : "/customer-promotions/my",
+    getMySavedPromotions: builder.query<SavedPromotionItem[], void>({
+      query: () => ({
+        url: "/customer-promotions/my",
         method: "GET",
       }),
       transformResponse: (response: ApiResponse<any[]>) => {

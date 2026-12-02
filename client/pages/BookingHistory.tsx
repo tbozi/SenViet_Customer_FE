@@ -85,12 +85,14 @@ const paymentLabelsVi: Record<Booking["paymentMethod"], string> = {
   qr: "Bank QR",
   momo: "MoMo",
   vnpay: "VNPay",
+  voucher: "Voucher",
 };
 const paymentLabelsEn: Record<Booking["paymentMethod"], string> = {
   cash: "Cash",
   qr: "Bank QR",
   momo: "MoMo",
   vnpay: "VNPay",
+  voucher: "Voucher",
 };
 
 function roomLines(booking: Booking): RoomSelection[] {
@@ -165,7 +167,7 @@ export default function BookingHistory() {
       }
 
       const firstDetail = sb.bookingDetails?.[0];
-      const hotelName = firstDetail?.room?.hotel?.hotelName || "Sen Việt Hotel & Resort";
+      const hotelName = sb.hotelName || firstDetail?.room?.hotel?.hotelName || "Sen Việt Hotel & Resort";
       const hotelSlug = firstDetail?.room?.hotel?.hotelSlug || "sen-viet-sai-gon";
       const roomName = sb.bookingDetails?.map((d: any) => d.room?.roomName || d.roomTypeName || "Phòng nghỉ").join(", ") || "Phòng nghỉ tiêu chuẩn";
 
@@ -189,7 +191,12 @@ export default function BookingHistory() {
         serviceFee: sb.serviceTotal || 0,
         discount: sb.discountTotal || 0,
         total: sb.finalAmount || 0,
-        paymentMethod: String(sb.paymentMethod || "").toUpperCase() === "CASH" ? "cash" : "qr",
+        paymentMethod:
+          String(sb.paymentMethod || "").toUpperCase() === "VOUCHER"
+            ? "voucher"
+            : String(sb.paymentMethod || "").toUpperCase() === "CASH"
+              ? "cash"
+              : "qr",
         status,
         rawBookingStatus: rawStatus,
         ...(rawStatus === "CANCELLED_PAYMENT_TIMEOUT"

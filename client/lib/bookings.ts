@@ -97,7 +97,7 @@ export interface Booking {
   serviceFee: number;
   discount: number;
   total: number;
-  paymentMethod: "cash" | "qr" | "momo" | "vnpay";
+  paymentMethod: "cash" | "qr" | "momo" | "vnpay" | "voucher";
   status: BookingStatus;
   rawBookingStatus?: string;
   createdAt: string;

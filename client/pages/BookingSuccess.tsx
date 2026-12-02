@@ -765,10 +765,22 @@ export default function BookingSuccess() {
               <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/50 p-3.5 text-center">
                 <p className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                   <CheckCircle2 className="h-4 w-4" />
-                  {isEn ? "Payment Confirmed Successfully" : "Đã thanh toán thành công"}
+                  {booking.paymentMethod === "voucher"
+                    ? isEn
+                      ? "Booking confirmed — no payment required"
+                      : "Đặt phòng đã xác nhận — không cần thanh toán"
+                    : isEn
+                      ? "Payment Confirmed Successfully"
+                      : "Đã thanh toán thành công"}
                 </p>
                 <p className="mt-1 text-[11px] text-emerald-600">
-                  {isEn ? "Your reservation has been confirmed with guaranteed room hold." : "Đơn đặt phòng của bạn đã được thanh toán và xác nhận đảm bảo giữ phòng."}
+                  {booking.paymentMethod === "voucher"
+                    ? isEn
+                      ? "Your voucher covered the full booking amount."
+                      : "Voucher đã thanh toán toàn bộ hóa đơn."
+                    : isEn
+                      ? "Your reservation has been confirmed with guaranteed room hold."
+                      : "Đơn đặt phòng của bạn đã được thanh toán và xác nhận đảm bảo giữ phòng."}
                 </p>
               </div>
             )}

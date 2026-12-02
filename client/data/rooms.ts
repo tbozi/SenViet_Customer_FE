@@ -11,7 +11,6 @@ export interface RoomOffer {
   name: string;
   nameVi: string;
   price: number;
-  memberPrice: number;
   benefits: string[];
   highlight: string;
   conditions: string;
@@ -102,11 +101,9 @@ function createOffers(price: number): RoomOffer[] {
       name: "Free Cancel 2026",
       nameVi: "Free Cancel 2026",
       price: flexiblePrice,
-      memberPrice: Math.round(flexiblePrice * 0.95),
       benefits: [
         "Bữa sáng buffet đặc sản Sen Việt",
         "Xe bus đón tiễn sân bay",
-        "Giảm 15% dịch vụ ẩm thực & Spa",
       ],
       highlight: "Hủy linh hoạt",
       conditions: "Miễn phí hủy trước giờ nhận phòng 72 giờ (3 ngày).",
@@ -119,11 +116,8 @@ function createOffers(price: number): RoomOffer[] {
       name: "Non-refundable 2026",
       nameVi: "Non-refundable 2026",
       price,
-      memberPrice: Math.round(price * 0.95),
       benefits: [
         "Bữa sáng buffet đặc sản Sen Việt",
-        "Tặng voucher dịch vụ Spa 100.000đ",
-        "Giảm 10% dịch vụ tại khách sạn",
       ],
       highlight: "Giá tiết kiệm",
       conditions: "Không hoàn tiền khi hủy hoặc không đến nhận phòng.",

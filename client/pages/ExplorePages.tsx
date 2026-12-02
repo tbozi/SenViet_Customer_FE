@@ -117,17 +117,15 @@ export function Offers() {
             p.minBookingValue ? `Áp dụng cho đơn từ ${formatVnd(p.minBookingValue)}` : "Áp dụng cho đặt phòng",
             p.maxDiscountAmount ? `Giảm tối đa ${formatVnd(p.maxDiscountAmount)}` : "Không giới hạn mức giảm tối đa",
             isSpecificHotel ? `Chỉ áp dụng tại chi nhánh ${hotelName}` : "Áp dụng cho toàn bộ chuỗi Sen Việt",
-            "Mỗi khách hàng áp dụng 1 lần / đơn",
           ],
           conditionsEn: [
             p.minBookingValue ? `Valid for orders from ${formatVnd(p.minBookingValue)}` : "Valid for bookings",
             isSpecificHotel ? `Applicable strictly at ${hotelName}` : "Valid across all Sen Việt locations",
-            "Non-transferable",
           ],
           hotels: isSpecificHotel ? [hotelName] : ["Tất cả khách sạn Sen Việt"],
           hotelsEn: isSpecificHotel ? [hotelName] : ["All Sen Việt hotels"],
-          valid: p.endDate ? formatDisplayDate(p.endDate, "vi") : "31/12/2026",
-          validEn: p.endDate ? formatDisplayDate(p.endDate, "en") : "31 Dec 2026",
+          valid: p.endDate ? formatDisplayDate(p.endDate, "vi") : "Không có ngày hết hạn",
+          validEn: p.endDate ? formatDisplayDate(p.endDate, "en") : "No expiration date",
           accent: accents[idx % accents.length],
         };
       })

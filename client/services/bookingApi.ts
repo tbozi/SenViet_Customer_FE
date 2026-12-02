@@ -40,6 +40,7 @@ export interface BookingResponseDto {
   orderId?: string;
   customerId: number | string;
   customerName: string;
+  hotelName?: string;
   bookingStatus: string;
   bookingChannel: string;
   paymentMethod?: string;

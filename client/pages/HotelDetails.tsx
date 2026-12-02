@@ -3340,7 +3340,7 @@ export default function HotelDetails() {
 
                 onChange={(event) => setPromo(event.target.value)}
 
-                placeholder={isEn ? "e.g. SENVIET2026" : "Ví dụ: SENVIET2026"}
+                placeholder={isEn ? "Enter promo code" : "Nhập mã ưu đãi"}
 
                 className="mt-1.5 w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-xs font-medium uppercase outline-none focus:border-primary"
 

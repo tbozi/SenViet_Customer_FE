@@ -50,7 +50,7 @@ export default function CustomerAccount() {
   });
 
   const { data: savedPromosBackend, refetch: refetchSavedPromos } =
-    useGetMySavedPromotionsQuery(user?.userId, {
+    useGetMySavedPromotionsQuery(undefined, {
       skip: !user,
     });
 
@@ -84,7 +84,7 @@ export default function CustomerAccount() {
 
       const firstDetail = sb.bookingDetails?.[0];
       const hotelName =
-        firstDetail?.room?.hotel?.hotelName || "Sen Việt Hotel & Resort";
+        sb.hotelName || firstDetail?.room?.hotel?.hotelName || "Sen Việt Hotel & Resort";
       const hotelSlug =
         firstDetail?.room?.hotel?.hotelSlug || "sen-viet-sai-gon";
       const roomName =
@@ -126,7 +126,12 @@ export default function CustomerAccount() {
         serviceFee: sb.serviceTotal || 0,
         discount: sb.discountTotal || 0,
         total: sb.finalAmount || 0,
-        paymentMethod: String(sb.paymentMethod || "").toUpperCase() === "CASH" ? "cash" : "qr",
+        paymentMethod:
+          String(sb.paymentMethod || "").toUpperCase() === "VOUCHER"
+            ? "voucher"
+            : String(sb.paymentMethod || "").toUpperCase() === "CASH"
+              ? "cash"
+              : "qr",
         status,
         rawBookingStatus: rawStatus,
         createdAt: sb.createdAt || new Date().toISOString(),
@@ -180,6 +185,8 @@ export default function CustomerAccount() {
         if (!isNotExpired(sp.endDate)) continue;
         const cleanCode = (sp.promotionCode || sp.code || "").toUpperCase();
         if (!cleanCode) continue;
+        const isWelcomeVoucher =
+          sp.promotionCode?.toUpperCase() === "WELCOME100";
 
         const discountText =
           sp.discountType === "PERCENTAGE" || Number(sp.discountValue) <= 100
@@ -189,9 +196,17 @@ export default function CustomerAccount() {
         list.push({
           id: sp.id || cleanCode,
           savedId: sp.savedId || sp.id,
-          code: cleanCode,
-          title: sp.title || sp.name || `Ưu đãi ${cleanCode}`,
-          description: sp.description,
+          code: sp.code || cleanCode,
+          title: isWelcomeVoucher
+            ? isEn
+              ? "Welcome voucher"
+              : "Ưu đãi mừng đăng ký"
+            : sp.title || sp.name || `Ưu đãi ${cleanCode}`,
+          description: isWelcomeVoucher
+            ? isEn
+              ? "100,000₫ off bookings over 100,000₫."
+              : "Giảm 100.000đ cho booking trên 100.000đ."
+            : sp.description,
           discountText,
           hotelName: sp.hotelName || "Toàn hệ thống",
           isUsed: sp.isUsed || false,
@@ -203,7 +218,7 @@ export default function CustomerAccount() {
     }
 
     return list;
-  }, [savedPromosBackend]);
+  }, [savedPromosBackend, isEn]);
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
