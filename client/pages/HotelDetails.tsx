@@ -3386,7 +3386,7 @@ export default function HotelDetails() {
 
               to={bookingHref}
 
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90"
+              className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:bg-primary/90"
 
             >
 
@@ -3408,7 +3408,7 @@ export default function HotelDetails() {
 
               }}
 
-              className="mt-3 flex w-full items-center justify-center text-xs font-bold text-primary underline underline-offset-4 hover:text-gold"
+              className="mt-3 flex w-full cursor-pointer items-center justify-center text-xs font-bold text-primary underline underline-offset-4 hover:text-gold"
 
             >
 

@@ -3318,7 +3318,7 @@ export default function ChatWidget() {
               : { right: "20px", bottom: `${fabPos.bottom}px`, touchAction: "none" }
         }
 
-        className={`fixed z-50 flex h-11 w-11 sm:h-auto sm:w-auto items-center justify-center gap-2 sm:gap-2.5 rounded-full bg-gradient-to-r from-[#0f294a] via-[#13325b] to-slate-900 p-0 sm:px-5 sm:py-3.5 text-white shadow-xl shadow-black/30 ring-2 ring-gold/60 hover:scale-105 cursor-grab active:cursor-grabbing ${fabDragLive ? "" : "transition-all duration-200"}`}
+        className={`fixed z-50 flex h-11 w-11 sm:h-auto sm:w-auto items-center justify-center gap-2 sm:gap-2.5 rounded-full bg-gradient-to-r from-[#0f294a] via-[#13325b] to-slate-900 p-0 sm:px-5 sm:py-3.5 text-white shadow-xl shadow-black/30 ring-2 ring-gold/60 hover:scale-105 cursor-pointer active:cursor-grabbing ${fabDragLive ? "" : "transition-all duration-200"}`}
 
       >
 
