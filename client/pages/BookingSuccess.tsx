@@ -799,12 +799,14 @@ export default function BookingSuccess() {
                   </Link>
                 </Button>
               )}
-              <Button asChild variant="outline" className="rounded-full">
-                <Link to="/hotels">
-                  <HotelIcon className="mr-2 h-4 w-4" />
-                  {isCancelled ? (isEn ? "Explore Other Hotels" : "Tìm khách sạn khác") : (isEn ? "Book More Rooms" : "Đặt thêm phòng")}
-                </Link>
-              </Button>
+              {!pending && (
+                <Button asChild variant="outline" className="rounded-full">
+                  <Link to="/hotels">
+                    <HotelIcon className="mr-2 h-4 w-4" />
+                    {isCancelled ? (isEn ? "Explore Other Hotels" : "Tìm khách sạn khác") : (isEn ? "Book More Rooms" : "Đặt thêm phòng")}
+                  </Link>
+                </Button>
+              )}
             </div>
           </aside>
         </div>

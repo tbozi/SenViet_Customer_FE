@@ -79,6 +79,9 @@ import {
 import { Button } from "@/components/ui/button";
 
 import { toast } from "@/components/ui/use-toast";
+import { toast as sonnerToast } from "sonner";
+import { store } from "@/store";
+import { baseApi } from "@/services/baseApi";
 
 import { ToastAction } from "@/components/ui/toast";
 
@@ -848,6 +851,8 @@ function getInitialCachedMessages(cacheKey: string): Message[] {
 
 
 
+const globalNotifiedPaidOrders = new Set<string>();
+
 export default function ChatWidget() {
 
   const { t, language } = useLanguage();
@@ -1202,7 +1207,12 @@ export default function ChatWidget() {
 
       const primaryId = cleanBookingId || cleanOrderId;
 
-      if (confirmedOrdersRef.current.has(primaryId) && confirmedOrdersRef.current.has(cleanOrderId)) {
+      if (
+        confirmedOrdersRef.current.has(primaryId) ||
+        (cleanOrderId && confirmedOrdersRef.current.has(cleanOrderId)) ||
+        globalNotifiedPaidOrders.has(primaryId) ||
+        (cleanOrderId && globalNotifiedPaidOrders.has(cleanOrderId))
+      ) {
 
         return;
 
@@ -1210,9 +1220,15 @@ export default function ChatWidget() {
 
 
 
-      if (cleanBookingId) confirmedOrdersRef.current.add(cleanBookingId);
+      if (cleanBookingId) {
+        confirmedOrdersRef.current.add(cleanBookingId);
+        globalNotifiedPaidOrders.add(cleanBookingId);
+      }
 
-      if (cleanOrderId) confirmedOrdersRef.current.add(cleanOrderId);
+      if (cleanOrderId) {
+        confirmedOrdersRef.current.add(cleanOrderId);
+        globalNotifiedPaidOrders.add(cleanOrderId);
+      }
 
 
 
@@ -1238,9 +1254,12 @@ export default function ChatWidget() {
 
       }
 
+      store.dispatch(baseApi.util.invalidateTags(["Booking", "Promotion"]));
 
-
-      toast({ title: "🎉 Thanh toán thành công!", description: `Đã nhận thanh toán thành công cho đơn #${primaryId}!` });
+      sonnerToast.success("Thanh toán thành công", {
+        id: `booking_status_${primaryId}_CONFIRMED`,
+        description: `Đơn #${primaryId}: Đã xác nhận thanh toán thành công.`,
+      });
 
 
 
@@ -3178,56 +3197,8 @@ export default function ChatWidget() {
 
 
 
-    // Thông báo tiếp nhận tự động 1 lần nếu khách mới bắt đầu chat
-
-    const hasDispatchedNotice = staffMessages.some((m) => m.from === "staff" && m.text.includes("đã tiếp nhận và kết nối"));
-
-    if (!hasDispatchedNotice) {
-
-      setTimeout(() => {
-
-        setIsStaffTyping(false);
-
-        setStaffMessages((prev) => [
-
-          ...prev,
-
-          {
-
-            id: Date.now() + 1,
-
-            from: "staff",
-
-            senderName: "Hệ thống Lễ tân Sen Việt",
-
-            branchName: selectedBranch,
-          userLanguage: language,
-
-            time: new Date().toLocaleTimeString("vi-VN", {
-
-              hour: "2-digit",
-
-              minute: "2-digit",
-
-            }),
-
-            text: isBranchOnline
-
-              ? `Dạ Bộ phận Lễ tân & Chăm sóc khách hàng (${selectedBranch}) đã tiếp nhận và kết nối với anh/chị qua Socket.IO thời gian thực. Nhân viên trực ca đang xử lý và sẽ phản hồi trực tiếp ngay tại đây ạ!`
-
-              : `Dạ hiện tại chi nhánh ${selectedBranch} đang ngoài giờ trực tuyến / nhân viên vắng mặt. Tin nhắn của anh/chị đã được ghi nhận vào hệ thống (Chưa đọc) và nhân viên trực ca sẽ phản hồi ngay khi online ạ!`,
-
-          },
-
-        ]);
-
-      }, 600);
-
-    } else {
-
-      setTimeout(() => setIsStaffTyping(false), 800);
-
-    }
+    // Tin nhắn tự động tiếp nhận / ngoài giờ giờ đã được Backend lưu vào PostgreSQL và đẩy về qua sự kiện staff_chat_reply
+    setTimeout(() => setIsStaffTyping(false), 600);
 
   };
 
@@ -3757,7 +3728,7 @@ export default function ChatWidget() {
 
                       <div
 
-                        className={`w-fit space-y-1 ${
+                        className={`flex flex-col items-end space-y-1 ${
 
                           isStaffExpanded ? "max-w-[70%]" : "max-w-[85%]"
 
@@ -3765,7 +3736,7 @@ export default function ChatWidget() {
 
                       >
 
-                        <div className="rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2.5 text-xs text-primary-foreground shadow-sm">
+                        <div className="w-fit max-w-full rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2.5 text-xs text-primary-foreground shadow-sm">
 
                           {msg.text}
 

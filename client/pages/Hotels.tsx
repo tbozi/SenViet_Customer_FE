@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { Building2, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 import HotelCard from "@/components/HotelCard";
 import { Hotel } from "@/data/hotels";
-import { inferVietnamRegion, useGetPublicHotelsQuery } from "@/services/hotelApi";
+import { inferVietnamRegion, useGetPublicHotelsQuery, useGetPublicProvincesQuery } from "@/services/hotelApi";
+import { resolveHotelProvince } from "@/lib/hotelProvince";
 import { useLanguage } from "@/lib/i18n";
 import { motion } from "framer-motion";
 import { MotionStaggerList } from "@/components/ui/animate-ui";
@@ -15,27 +16,31 @@ export default function Hotels() {
 
   // Queries & API
   const { data: beHotels = [], isLoading } = useGetPublicHotelsQuery();
+  const { data: provinces = [] } = useGetPublicProvincesQuery();
 
   // Map directly from backend hotels (100% real DB data)
   const allHotels: Hotel[] = useMemo(() => {
     if (beHotels && beHotels.length > 0) {
-      return beHotels.map((beH) => ({
-        id: beH.id,
-        slug: String(beH.id),
-        name: beH.name,
-        city: beH.address || beH.provinceName || "Việt Nam",
-        province: beH.provinceName || "Việt Nam",
-        region: inferVietnamRegion(beH.provinceName, beH.address),
+      return beHotels.map((beH) => {
+        const resolvedProvince = resolveHotelProvince(beH, provinces);
+        return {
+          id: beH.id,
+          slug: String(beH.id),
+          name: beH.name,
+          city: beH.address || resolvedProvince,
+          province: resolvedProvince,
+          region: inferVietnamRegion(resolvedProvince, beH.address),
         description: beH.phone ? `Hotline chi nhánh: ${beH.phone}` : "",
         descriptionEn: beH.phone ? `Branch hotline: ${beH.phone}` : "",
         price: beH.startingPrice ?? 0,
         rating: Number((beH as any).averageRating ?? (beH as any).rating ?? 0),
         image: beH.imageUrls?.[0] || "",
         amenities: Array.isArray((beH as any).amenities) ? (beH as any).amenities : [],
-      }));
+        };
+      });
     }
     return [];
-  }, [beHotels]);
+  }, [beHotels, provinces]);
 
   // Filters State
   const initialRegion = searchParams.get("region") || "all";

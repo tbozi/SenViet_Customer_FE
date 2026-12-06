@@ -20,7 +20,9 @@ import {
   CheckCircle2,
   XCircle,
 } from "lucide-react";
-import { getBookings, updateBooking } from "@/lib/bookings";
+import { getBookings, saveBooking, updateBooking } from "@/lib/bookings";
+import { store } from "@/store";
+import { baseApi } from "@/services/baseApi";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8081";
 import { Button } from "@/components/ui/button";
@@ -512,6 +514,7 @@ export default function AiChatPage() {
           if (d?.isPaid || d?.status === "PAID" || d?.status === "CONFIRMED" || d?.status === "CLOSED") {
             setConfirmedBookingIds((prev) => Array.from(new Set([...prev, bId, oId])));
             updateBooking(bId, { status: "confirmed" });
+            store.dispatch(baseApi.util.invalidateTags(["Booking", "Promotion"]));
             const postPayChips = isEn
               ? ["View booking history", "Book another room", "Check-in/out policy"]
               : ["Xem lịch sử đặt phòng", "Đặt thêm phòng khác", "Chính sách nhận/trả phòng"];
@@ -633,7 +636,6 @@ export default function AiChatPage() {
       const isBookingAction = Boolean(
         state &&
           state.status !== "CANCELLED" &&
-          !shouldSuppressBookingCard(reply, state) &&
           (state.cardAction === "SHOW_ROOM_OPTIONS" ||
             state.cardAction === "SHOW_PAYOS_PAYMENT" ||
             state.cardAction === "SHOW_HOTEL_RESERVATION" ||
@@ -654,6 +656,40 @@ export default function AiChatPage() {
         ...historyRef.current,
         { role: "model" as const, content: reply },
       ].slice(-10);
+
+      if (isBookingAction && state?.bookingId) {
+        const checkIn = state.checkIn || new Date().toISOString().slice(0, 10);
+        const checkOut = state.checkOut || new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+        const nights = Math.max(1, Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000) || 1);
+        const payAmount = Number(state.amountToPay || state.totalAmount || 0);
+        saveBooking({
+          id: String(state.bookingId),
+          userEmail: state.guestInfo?.email || user?.email || "guest@senviet.vn",
+          hotelSlug: String(state.branch?.id || "sen-viet-sai-gon"),
+          hotelName: state.branch?.name || "Chi nhánh Sen Việt Luxury",
+          roomName: state.roomType?.name || "Phòng nghỉ Sen Việt",
+          checkIn,
+          checkOut,
+          nights,
+          rooms: Number(state.roomQty || 1),
+          roomPrice: payAmount,
+          roomTotal: payAmount,
+          vat: 0,
+          serviceFee: 0,
+          discount: 0,
+          total: payAmount,
+          paymentMethod: "qr",
+          status: state.status === "CONFIRMED" ? "confirmed" : "pending_payment",
+          createdAt: new Date().toISOString(),
+          guestName: state.guestInfo?.name || user?.name || "Khách hàng",
+          phone: state.guestInfo?.phone || user?.phone || "",
+          email: state.guestInfo?.email || user?.email || "",
+          specialRequest: "",
+          cancellationDeadline: `${checkIn}T14:00:00`,
+          holdUntil: new Date(Date.now() + 5 * 60000).toISOString(),
+        });
+        store.dispatch(baseApi.util.invalidateTags(["Booking", "Promotion"]));
+      }
 
       const botMsg: Message = { id: Date.now() + 1, from: "bot", text: reply, state: isBookingAction ? state : undefined };
       appendChatMessageToStorage(cacheKey, botMsg);

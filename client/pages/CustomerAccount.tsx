@@ -27,6 +27,7 @@ import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 import { useGetMyBookingsQuery } from "@/services/bookingApi";
 import {
+  useGetActivePromotionsQuery,
   useGetMySavedPromotionsQuery,
   useUnsavePromotionMutation,
 } from "@/services/promotionApi";
@@ -49,10 +50,48 @@ export default function CustomerAccount() {
     refetchOnFocus: true,
   });
 
+  const { data: activePromotions = [] } = useGetActivePromotionsQuery();
+
   const { data: savedPromosBackend, refetch: refetchSavedPromos } =
     useGetMySavedPromotionsQuery(undefined, {
       skip: !user,
+      refetchOnMountOrArgChange: true,
+      refetchOnFocus: true,
     });
+
+  const usedPromoCodesSet = useMemo(() => {
+    const set = new Set<string>();
+    try {
+      const key = `senviet_used_promos_${(user?.email || "guest").toLowerCase()}`;
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((c) => set.add(String(c).trim().toUpperCase()));
+        }
+      }
+    } catch {}
+    if (savedPromosBackend && Array.isArray(savedPromosBackend)) {
+      savedPromosBackend
+        .filter((sp) => sp.isUsed)
+        .forEach((sp) => {
+          const codeVal = sp.promotionCode || (sp.code ? sp.code.split("-")[0] : sp.code);
+          if (codeVal) set.add(String(codeVal).trim().toUpperCase());
+        });
+    }
+    if (Array.isArray(serverBookings) && serverBookings.length > 0) {
+      serverBookings.forEach((b: any) => {
+        const pId = b?.promotionId;
+        if (pId != null) {
+          const matched = activePromotions.find((ap) => String(ap.id) === String(pId));
+          if (matched?.code) set.add(matched.code.trim().toUpperCase());
+        }
+        const pCode = b?.promotionCode;
+        if (pCode) set.add(String(pCode).trim().toUpperCase());
+      });
+    }
+    return set;
+  }, [user?.email, savedPromosBackend, serverBookings, activePromotions]);
 
   const [unsavePromotion] = useUnsavePromotionMutation();
 
@@ -185,6 +224,8 @@ export default function CustomerAccount() {
         if (!isNotExpired(sp.endDate)) continue;
         const cleanCode = (sp.promotionCode || sp.code || "").toUpperCase();
         if (!cleanCode) continue;
+        const isAlreadyUsed = Boolean(sp.isUsed) || usedPromoCodesSet.has(cleanCode);
+        if (isAlreadyUsed) continue;
         const isWelcomeVoucher =
           sp.promotionCode?.toUpperCase() === "WELCOME100";
 
@@ -218,7 +259,7 @@ export default function CustomerAccount() {
     }
 
     return list;
-  }, [savedPromosBackend, isEn]);
+  }, [savedPromosBackend, isEn, usedPromoCodesSet]);
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
@@ -591,8 +632,8 @@ export default function CustomerAccount() {
 
                             <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
                               <span>🏨 {promo.hotelName}</span>
-                              {promo.minValue && promo.minValue > 0 && (
-                                <span>· Đơn từ {formatVnd(promo.minValue)}</span>
+                              {Number(promo.minValue) > 0 && (
+                                <span>· Đơn từ {formatVnd(Number(promo.minValue))}</span>
                               )}
                             </div>
                           </div>

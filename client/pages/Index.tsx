@@ -14,6 +14,7 @@ import { CuratedPromotions } from "@/components/home/CuratedPromotions";
 import { GuestTestimonials } from "@/components/home/GuestTestimonials";
 import { Hotel } from "@/data/hotels";
 import { inferVietnamRegion, useGetPublicHotelsQuery, useGetPublicProvincesQuery } from "@/services/hotelApi";
+import { resolveHotelProvince } from "@/lib/hotelProvince";
 import { useLanguage } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { openChatWidget } from "@/components/ChatWidget";
@@ -28,23 +29,26 @@ export default function Index() {
   // Map directly from backend hotels (100% real DB data)
   const effectiveHotels: Hotel[] = useMemo(() => {
     if (hotels && hotels.length > 0) {
-      return hotels.map((beH) => ({
-        id: beH.id,
-        slug: String(beH.id),
-        name: beH.name,
-        city: beH.address || beH.provinceName || "Việt Nam",
-        province: beH.provinceName || "Việt Nam",
-        region: inferVietnamRegion(beH.provinceName, beH.address),
-        description: beH.phone ? `Hotline chi nhánh: ${beH.phone}` : "",
-        descriptionEn: beH.phone ? `Branch hotline: ${beH.phone}` : "",
-        price: beH.startingPrice ?? 0,
-        rating: Number((beH as any).averageRating ?? (beH as any).rating ?? 0),
-        image: beH.imageUrls?.[0] || "",
-        amenities: Array.isArray((beH as any).amenities) ? (beH as any).amenities : [],
-      }));
+      return hotels.map((beH) => {
+        const resolvedProvince = resolveHotelProvince(beH, provinces);
+        return {
+          id: beH.id,
+          slug: String(beH.id),
+          name: beH.name,
+          city: beH.address || resolvedProvince,
+          province: resolvedProvince,
+          region: inferVietnamRegion(resolvedProvince, beH.address),
+          description: beH.phone ? `Hotline chi nhánh: ${beH.phone}` : "",
+          descriptionEn: beH.phone ? `Branch hotline: ${beH.phone}` : "",
+          price: beH.startingPrice ?? 0,
+          rating: Number((beH as any).averageRating ?? (beH as any).rating ?? 0),
+          image: beH.imageUrls?.[0] || "",
+          amenities: Array.isArray((beH as any).amenities) ? (beH as any).amenities : [],
+        };
+      });
     }
     return [];
-  }, [hotels]);
+  }, [hotels, provinces]);
 
   // Group destinations by province dynamically (only provinces that actually have hotels in DB)
   const provinceDestinations = useMemo(() => {

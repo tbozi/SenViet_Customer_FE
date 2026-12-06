@@ -1,8 +1,9 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarDays, MapPin, Search, Ticket, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useGetPublicHotelsQuery } from "@/services/hotelApi";
+import { useGetPublicHotelsQuery, useGetPublicProvincesQuery } from "@/services/hotelApi";
+import { resolveHotelProvince } from "@/lib/hotelProvince";
 import { useLanguage } from "@/lib/i18n";
 import { toLocalDateStr } from "@/lib/utils";
 import { formatDisplayDate } from "@/lib/dateTime";
@@ -13,7 +14,17 @@ export default function QuickSearch({ defaultLocation }: { defaultLocation?: str
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { data: hotels = [], isLoading: hotelsLoading, isError: hotelsError } = useGetPublicHotelsQuery();
+  const { data: provinces = [] } = useGetPublicProvincesQuery();
   const [location, setLocation] = useState(() => searchParams.get("location") || defaultLocation || "");
+
+  const provinceOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    hotels.forEach((hotel) => {
+      const p = resolveHotelProvince(hotel, provinces);
+      if (p) counts.set(p, (counts.get(p) || 0) + 1);
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count }));
+  }, [hotels, provinces]);
 
   useEffect(() => {
     if (!location && defaultLocation) {
@@ -44,6 +55,20 @@ export default function QuickSearch({ defaultLocation }: { defaultLocation?: str
     if (checkIn < today) return setError(isEn ? "Check-in date cannot be in the past." : "Ngày nhận phòng không thể ở trong quá khứ (trước ngày hôm nay).");
     if (checkOut <= checkIn) return setError(isEn ? "Check-out date must be after check-in date." : "Ngày trả phòng phải sau ngày nhận phòng.");
     setError("");
+    if (location.startsWith("province:")) {
+      const provinceName = location.slice("province:".length);
+      const query = new URLSearchParams({
+        province: provinceName,
+        checkIn,
+        checkOut,
+        rooms,
+        adults,
+        children,
+        promo,
+      });
+      navigate(`/hotels?${query.toString()}`);
+      return;
+    }
     const query = new URLSearchParams({
       location,
       checkIn,
@@ -83,11 +108,22 @@ export default function QuickSearch({ defaultLocation }: { defaultLocation?: str
           disabled={hotelsLoading}
         >
           <option className="bg-background text-foreground" value="">{t("hotels.searchLocation")}</option>
-          {hotels.map((hotel) => (
-            <option className="bg-background text-foreground" value={hotel.id} key={hotel.id}>
-              {hotel.name} — {hotel.provinceName || hotel.address}
-            </option>
-          ))}
+          {provinceOptions.length > 0 && (
+            <optgroup label={isEn ? "Provinces / Cities" : "Tỉnh / Thành phố có chi nhánh"}>
+              {provinceOptions.map((prov) => (
+                <option className="bg-background text-foreground" value={`province:${prov.name}`} key={`prov-${prov.name}`}>
+                  {prov.name} ({prov.count} {isEn ? (prov.count === 1 ? "branch" : "branches") : "chi nhánh"})
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <optgroup label={isEn ? "Hotels / Branches" : "Khách sạn / Chi nhánh"}>
+            {hotels.map((hotel) => (
+              <option className="bg-background text-foreground" value={hotel.id} key={hotel.id}>
+                {hotel.name} — {resolveHotelProvince(hotel, provinces)}
+              </option>
+            ))}
+          </optgroup>
         </select>
       </label>
 

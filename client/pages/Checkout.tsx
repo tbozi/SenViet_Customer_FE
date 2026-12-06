@@ -36,7 +36,7 @@ import {
 } from "@/lib/savedPromotions";
 import { useLanguage } from "@/lib/i18n";
 import { useGetActivePromotionsQuery, useGetMySavedPromotionsQuery } from "@/services/promotionApi";
-import { useCreateCustomerBookingMutation } from "@/services/bookingApi";
+import { useCreateCustomerBookingMutation, useGetMyBookingsQuery } from "@/services/bookingApi";
 import { useGetPublicHotelsQuery } from "@/services/hotelApi";
 import BookingStepper from "@/components/BookingStepper";
 
@@ -252,14 +252,19 @@ export default function Checkout() {
 
   const services = useMemo(() => parseServices(params), [params]);
   const [createCustomerBooking] = useCreateCustomerBookingMutation();
+  const { data: myBookings = [] } = useGetMyBookingsQuery(undefined, {
+    skip: !user,
+  });
   const { data: activePromotions = [] } = useGetActivePromotionsQuery();
 
   const { data: savedPromosBackend } = useGetMySavedPromotionsQuery(undefined, {
     skip: !user || !user.userId,
   });
 
+  const [runtimeUsedCodes, setRuntimeUsedCodes] = useState<string[]>([]);
+
   const usedPromoCodesSet = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(runtimeUsedCodes.map((c) => c.trim().toUpperCase()));
     try {
       const key = `senviet_used_promos_${(user?.email || "guest").toLowerCase()}`;
       const raw = localStorage.getItem(key);
@@ -278,8 +283,24 @@ export default function Checkout() {
           if (codeVal) set.add(String(codeVal).trim().toUpperCase());
         });
     }
+    // Đồng bộ thêm các mã đã từng áp dụng trong lịch sử booking của tài khoản (kể cả chưa lưu vào ví voucher)
+    if (Array.isArray(myBookings) && myBookings.length > 0) {
+      myBookings.forEach((b: any) => {
+        const pId = b?.promotionId;
+        if (pId != null) {
+          const matched = activePromotions.find((ap) => String(ap.id) === String(pId));
+          if (matched?.code) {
+            set.add(matched.code.trim().toUpperCase());
+          }
+        }
+        const pCode = b?.promotionCode;
+        if (pCode) {
+          set.add(String(pCode).trim().toUpperCase());
+        }
+      });
+    }
     return set;
-  }, [user?.email, savedPromosBackend]);
+  }, [user?.email, savedPromosBackend, myBookings, activePromotions, runtimeUsedCodes]);
 
   useEffect(() => {
     const update = () => {
@@ -302,7 +323,49 @@ export default function Checkout() {
       window.removeEventListener("senviet_saved_promotions_changed", update);
       window.removeEventListener("storage", update);
     };
-  }, [user?.email, savedPromosBackend]);
+  }, [user?.email, savedPromosBackend, usedPromoCodesSet]);
+
+  const hotelTarget = hotel?.name || String(hotelId);
+
+  const matchedActivePromo = useMemo(() => {
+    if (!promo.trim()) return null;
+    return activePromotions.find(
+      (p) => p.code.trim().toUpperCase() === promo.trim().toUpperCase(),
+    );
+  }, [promo, activePromotions]);
+
+  const matchedSavedPromo = useMemo(() => {
+    const cleanCode = promo.trim().toUpperCase();
+    if (!cleanCode) return null;
+    return savedPromosBackend?.find(
+      (savedPromo) =>
+        !savedPromo.isUsed &&
+        ((savedPromo.promotionCode &&
+          savedPromo.promotionCode.toUpperCase() === cleanCode) ||
+          (savedPromo.code &&
+            (savedPromo.code.toUpperCase() === cleanCode ||
+              savedPromo.code.toUpperCase().startsWith(cleanCode)))),
+    );
+  }, [promo, savedPromosBackend]);
+  const selectedPromo = matchedActivePromo || matchedSavedPromo;
+  const isWelcomeVoucherSelected =
+    matchedSavedPromo?.promotionCode?.toUpperCase() === "WELCOME100";
+
+  const promoApplicability = useMemo(() => {
+    if (!promo) return { applicable: true };
+    const cleanCode = promo.trim().toUpperCase();
+    const promoHotelId = matchedActivePromo?.hotelId ?? matchedSavedPromo?.hotelId;
+    const promoHotelName = matchedActivePromo?.hotelName ?? matchedSavedPromo?.hotelName;
+    if (promoHotelId != null && Number(promoHotelId) !== Number(hotelId)) {
+      return {
+        applicable: false,
+        reason: isEn
+          ? `This code only applies to ${promoHotelName || `branch #${promoHotelId}`}.`
+          : `Mã ${cleanCode} chỉ áp dụng tại ${promoHotelName || `chi nhánh #${promoHotelId}`}.`,
+      };
+    }
+    return { applicable: true };
+  }, [promo, hotelId, matchedActivePromo, matchedSavedPromo, isEn]);
 
   const savedPromotionItems = useMemo(() => {
     const nowMs = Date.now();
@@ -328,7 +391,16 @@ export default function Checkout() {
         if (!backendMatch && !activeMatch) return null;
         if (backendMatch && !isNotExpired(backendMatch.endDate)) return null;
         if (activeMatch && !isNotExpired(activeMatch.endDate)) return null;
-        const isAlreadyUsed = Boolean(backendMatch?.isUsed);
+        const isAlreadyUsed = Boolean(backendMatch?.isUsed) || usedPromoCodesSet.has(cleanCode);
+        if (isAlreadyUsed) return null;
+
+        const promoHotelId = activeMatch?.hotelId ?? backendMatch?.hotelId;
+        const promoHotelName = activeMatch?.hotelName ?? backendMatch?.hotelName;
+        const hotelOk = promoHotelId == null || Number(promoHotelId) === Number(hotelId);
+        const hotelReason = !hotelOk
+          ? (isEn ? `Only applies at ${promoHotelName || `branch #${promoHotelId}`}` : `Chỉ áp dụng tại ${promoHotelName || `chi nhánh #${promoHotelId}`}`)
+          : undefined;
+
         const backendDiscountText = backendMatch
           ? backendMatch.discountType === "PERCENTAGE" || backendMatch.discountValue <= 100
             ? `Giảm ${backendMatch.discountValue}%`
@@ -350,14 +422,13 @@ export default function Checkout() {
             activeMatch?.name ||
             (isEn ? "Sen Việt promotion" : "Ưu đãi Sen Việt"),
           discountText: backendDiscountText,
-          applicable: !isAlreadyUsed,
-          reason: isAlreadyUsed
-            ? (isEn ? "Already used (1 use per account)" : "Mã đã được sử dụng (mỗi tài khoản chỉ dùng 1 lần)")
-            : undefined,
+          applicable: hotelOk,
+          disabledLabel: !hotelOk ? (isEn ? "Other branch" : "Khác chi nhánh") : "",
+          reason: !hotelOk ? hotelReason : undefined,
         };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
-  }, [savedPromotionCodes, savedPromosBackend, activePromotions, isEn]);
+  }, [savedPromotionCodes, savedPromosBackend, activePromotions, usedPromoCodesSet, hotelId, isEn]);
   const arrivalTime = params.get("arrivalTime") || "14:00";
   const departureTime = params.get("departureTime") || "12:00";
   const roomCount = selections.reduce(
@@ -411,30 +482,6 @@ export default function Checkout() {
       selectionStays(selection).map((stay) => stay.nights),
     ),
   );
-  const matchedActivePromo = useMemo(() => {
-    if (!promo.trim()) return null;
-    return activePromotions.find(
-      (p) => p.code.trim().toUpperCase() === promo.trim().toUpperCase(),
-    );
-  }, [promo, activePromotions]);
-
-  const matchedSavedPromo = useMemo(() => {
-    const cleanCode = promo.trim().toUpperCase();
-    if (!cleanCode) return null;
-    return savedPromosBackend?.find(
-      (savedPromo) =>
-        !savedPromo.isUsed &&
-        ((savedPromo.promotionCode &&
-          savedPromo.promotionCode.toUpperCase() === cleanCode) ||
-          (savedPromo.code &&
-            (savedPromo.code.toUpperCase() === cleanCode ||
-              savedPromo.code.toUpperCase().startsWith(cleanCode)))),
-    );
-  }, [promo, savedPromosBackend]);
-  const selectedPromo = matchedActivePromo || matchedSavedPromo;
-  const isWelcomeVoucherSelected =
-    matchedSavedPromo?.promotionCode?.toUpperCase() === "WELCOME100";
-
   const promoMinBookingFailed = useMemo(() => {
     if (!selectedPromo || !selectedPromo.minBookingValue) return false;
     const bookingTotal = roomSubtotal + extraGuestCharge + serviceTotal;
@@ -451,7 +498,7 @@ export default function Checkout() {
   ]);
 
   const backendDiscount = useMemo(() => {
-    if (!selectedPromo || promoMinBookingFailed) return 0;
+    if (!selectedPromo || promoMinBookingFailed || !promoApplicability.applicable) return 0;
     const isPercentage =
       selectedPromo.discountType === "PERCENTAGE" ||
       String(selectedPromo.type).toUpperCase().includes("PERCENT") ||
@@ -755,6 +802,22 @@ export default function Checkout() {
         err?.data?.message ||
         err?.message ||
         "Không thể kết nối đến Backend (Port 8081). Hãy đảm bảo Backend trong IntelliJ đang chạy!";
+      const cleanPromoErr = promo.trim().toUpperCase();
+      if (
+        cleanPromoErr &&
+        (err?.data?.code === 8036 || String(errorMsg).toLowerCase().includes("đã sử dụng"))
+      ) {
+        try {
+          const key = `senviet_used_promos_${(user?.email || "guest").toLowerCase()}`;
+          const raw = localStorage.getItem(key);
+          const list: string[] = raw ? JSON.parse(raw) : [];
+          if (!list.includes(cleanPromoErr)) {
+            localStorage.setItem(key, JSON.stringify([...list, cleanPromoErr]));
+          }
+        } catch {}
+        setRuntimeUsedCodes((prev) => (prev.includes(cleanPromoErr) ? prev : [...prev, cleanPromoErr]));
+        setPromo("");
+      }
       setError(`Đặt phòng chưa thành công: ${errorMsg}`);
       return;
     }
@@ -838,14 +901,6 @@ export default function Checkout() {
             }
           }}
         />
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          {isEn ? "Back to Services" : "Quay lại chọn dịch vụ"}
-        </button>
         <p className="text-sm font-semibold uppercase tracking-[.16em] text-gold">
           {isEn ? "Step 4/5 · Promotions & Confirm Reservation" : "Bước 4/5 · Khuyến mãi & Xác nhận đặt phòng"}
         </p>
@@ -869,7 +924,7 @@ export default function Checkout() {
                 <div className="flex items-center gap-2">
                   <UserRound className="h-5 w-5 text-primary" />
                   <h2 className="font-display text-xl font-bold text-primary">
-                    {isEn ? "Guest Information (Step 2)" : "Thông tin khách hàng (Bước 2)"}
+                    {isEn ? "Guest Information" : "Thông tin khách hàng"}
                   </h2>
                 </div>
                 <button
@@ -983,7 +1038,7 @@ export default function Checkout() {
                           onClick={() => setPromo(isSelected ? "" : item.code)}
                           className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-left transition ${
                             !item.applicable
-                              ? "border-border/60 bg-muted/40 opacity-60 cursor-not-allowed"
+                              ? "border-border/60 bg-muted/40 opacity-50 grayscale-[35%] cursor-not-allowed"
                               : isSelected
                                 ? "border-primary bg-primary/5 ring-1 ring-primary/20"
                                 : "border-amber-200 bg-amber-50/50 dark:bg-amber-950/50 hover:border-amber-400"
@@ -1000,12 +1055,22 @@ export default function Checkout() {
                           </div>
                           <span
                             className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
-                              isSelected
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-card text-card-foreground border border-border text-primary"
+                              !item.applicable
+                                ? "bg-muted text-muted-foreground border border-border/60"
+                                : isSelected
+                                  ? discount > 0
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"
+                                  : "bg-card text-card-foreground border border-border text-primary"
                             }`}
                           >
-                            {isSelected ? (isEn ? "Applied" : "Đã chọn") : (isEn ? "Apply" : "Áp dụng")}
+                            {!item.applicable
+                              ? item.disabledLabel || (isEn ? "Unavailable" : "Chưa đủ ĐK")
+                              : isSelected
+                                ? discount > 0
+                                  ? (isEn ? "Applied" : "Đã áp dụng")
+                                  : (isEn ? "Not eligible" : "Chưa đủ ĐK")
+                                : (isEn ? "Apply" : "Áp dụng")}
                           </span>
                         </button>
                       );
@@ -1043,33 +1108,16 @@ export default function Checkout() {
               discount,
               total,
             }}
-            savedPromotions={savedPromotionItems}
-            selectedPromotionCode={promo}
-            onSelectPromotion={setPromo}
             cta={
-              <div className="space-y-2.5">
-                <Button
-                  type="submit"
-                  disabled={paymentState === "processing"}
-                  className="w-full rounded-xl"
-                >
-                  {paymentState === "processing"
-                    ? (isEn ? "Processing..." : "Đang tạo đơn...")
-                    : (isEn ? "Confirm Booking" : "Xác nhận đặt phòng")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => navigate(-1)}
-                  className="w-full rounded-xl gap-1.5"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  {isEn ? "Back to previous step" : "Quay lại bước trước"}
-                </Button>
-                <p className="mt-2 text-center text-xs text-muted-foreground">
-                  {isEn ? "Check-in 14:00 · Check-out 12:00 · Room held for 5 minutes." : "Nhận phòng từ 14:00 · Trả phòng trước 12:00 · Giữ phòng 5 phút."}
-                </p>
-              </div>
+              <Button
+                type="submit"
+                disabled={paymentState === "processing"}
+                className="w-full rounded-xl"
+              >
+                {paymentState === "processing"
+                  ? (isEn ? "Processing..." : "Đang tạo đơn...")
+                  : (isEn ? "Confirm Booking" : "Xác nhận đặt phòng")}
+              </Button>
             }
           />
         </form>

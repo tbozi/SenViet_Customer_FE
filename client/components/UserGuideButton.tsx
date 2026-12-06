@@ -69,7 +69,19 @@ const guideSections: GuideSection[] = [
     tip: ["Giữ mã booking để nhân viên hỗ trợ tra cứu nhanh; không đăng công khai mã hoặc thông tin cá nhân.", "Keep your booking reference for support; do not post it or personal information publicly."],
   },
   {
-    title: ["5. Ưu đãi, dịch vụ, đánh giá và hỗ trợ", "5. Offers, services, reviews, and support"],
+    title: ["5. Chính sách hủy phòng và hoàn tiền", "5. Cancellation and refund policy"],
+    route: "/bookings",
+    steps: [
+      ["Hủy từ 72 giờ trở lên trước giờ nhận phòng (14:00 ngày check-in): hoàn 100% tiền phòng.", "Cancel 72 hours or more before check-in (14:00 on check-in date): 100% room refund."],
+      ["Hủy từ 24 giờ đến dưới 72 giờ trước giờ nhận phòng: hoàn 50% tiền phòng (phí hủy 50%).", "Cancel between 24 hours and under 72 hours before check-in: 50% room refund (50% cancellation fee)."],
+      ["Hủy dưới 24 giờ trước giờ nhận phòng hoặc không đến nhận phòng (no-show): hoàn 0% tiền phòng.", "Cancel under 24 hours before check-in or no-show: 0% room refund."],
+      ["Dịch vụ đi kèm đã thanh toán trước (Spa, Nhà hàng, Đưa đón...): hoàn 100% khi hủy đơn trước thời điểm nhận phòng.", "Prepaid add-on services (Spa, Dining, Transfer...): 100% refunded when cancelled before check-in."],
+      ["Mã khuyến mãi / voucher đã sử dụng không được hoàn lại. Với đơn đủ điều kiện hoàn tiền, nhập thông tin tài khoản ngân hàng trong Lịch sử đặt phòng để được duyệt và hoàn tiền trong 1–3 ngày làm việc.", "Used promotion codes or vouchers are non-refundable. For eligible bookings, submit your bank account details in Booking History; approved refunds are transferred within 1–3 business days."],
+    ],
+    tip: ["Mốc thời gian hủy được tính theo giờ nhận phòng tiêu chuẩn 14:00 ngày check-in.", "Cancellation deadlines are calculated based on the standard 14:00 check-in time."],
+  },
+  {
+    title: ["6. Ưu đãi, dịch vụ, đánh giá và hỗ trợ", "6. Offers, services, reviews, and support"],
     route: "/contact",
     steps: [
       ["Mở Ưu đãi hoặc Dịch vụ từ menu để xem nội dung đang được giới thiệu. Kiểm tra thời hạn và điều kiện trước khi áp dụng.", "Open Offers or Services from the menu to browse available items. Check validity and conditions before applying."],
