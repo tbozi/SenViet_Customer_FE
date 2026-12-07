@@ -174,22 +174,21 @@ export function HeroCinematicSlider({
       {/* 2. Slide Content & Foreground Typography */}
       <div className="container relative z-10 flex min-h-[700px] lg:min-h-[740px] items-center py-24">
         <div className="max-w-3xl text-primary-foreground">
-          {/* Editorial Eyebrow & Location — clean luxury typography */}
-          <div className="mb-5 flex flex-wrap items-center gap-3">
+          {/* Editorial Eyebrow & Location — stacked cleanly */}
+          <div className="mb-5 flex flex-col items-start gap-2">
             <span className="inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-300">
-              <span className="h-[1.5px] w-7 bg-amber-400/90 rounded-full" />
+              <span className="h-[1.5px] w-7 bg-amber-400/90 rounded-full shrink-0" />
               <span>{activeSlide.tagline[isEn ? "en" : "vi"]}</span>
             </span>
 
             <motion.div
               key={`loc-${activeSlide.id}`}
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4 }}
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-white/80"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-white/85"
             >
-              <span className="text-white/35">•</span>
-              <MapPin className="h-3.5 w-3.5 text-amber-400/90" />
+              <MapPin className="h-3.5 w-3.5 text-amber-400/90 shrink-0" />
               <span>{activeSlide.location[isEn ? "en" : "vi"]}</span>
             </motion.div>
           </div>
