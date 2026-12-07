@@ -1,4 +1,5 @@
 import type { RoomType } from "@/data/rooms";
+import { API_BASE_URL } from "@/lib/serviceUrls";
 
 import { baseApi, type ApiResponse } from "./baseApi";
 
@@ -143,14 +144,6 @@ export interface BackendRoomResponse {
 
 
 }
-
-
-
-
-
-
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8081";
 
 
 
