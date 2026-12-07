@@ -364,11 +364,11 @@ export default function CustomerAccount() {
                 <CalendarDays className="h-6 w-6" />
               </span>
               <div>
-                <p className="font-display text-2xl font-bold text-primary">
+                <p className="font-sans text-2xl font-bold tabular-nums text-primary">
                   {active.length}
                 </p>
                 <p className="text-xs font-medium text-muted-foreground">
-                  {isEn ? "Active Bookings" : "Đặt phòng đang hoạt động"}
+                  {isEn ? "Booked Rooms" : "Phòng đã đặt"}
                 </p>
               </div>
             </div>
@@ -397,7 +397,7 @@ export default function CustomerAccount() {
                 <Ticket className="h-6 w-6" />
               </span>
               <div>
-                <p className="font-display text-2xl font-bold text-primary">
+                <p className="font-sans text-2xl font-bold tabular-nums text-primary">
                   {savedPromotions.length}
                 </p>
                 <p className="text-xs font-medium text-muted-foreground">
@@ -424,7 +424,7 @@ export default function CustomerAccount() {
                 {activeTab === "bookings" ? (
                   <>
                     <CalendarDays className="h-4 w-4" />
-                    <span>{isEn ? "Active Bookings" : "Đặt phòng đang hoạt động"}</span>
+                    <span>{isEn ? "Booked Rooms" : "Phòng đã đặt"}</span>
                     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
                       {active.length}
                     </span>
@@ -536,7 +536,7 @@ export default function CustomerAccount() {
                               <span className="text-[11px] text-muted-foreground block">
                                 {isEn ? "Total Amount" : "Tổng thanh toán"}
                               </span>
-                              <span className="font-display text-base font-bold text-primary">
+                              <span className="font-sans text-base font-bold tabular-nums text-primary">
                                 {formatVnd(booking.total)}
                               </span>
                             </div>
