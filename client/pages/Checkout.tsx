@@ -188,7 +188,6 @@ export default function Checkout() {
   });
 
   useEffect(() => {
-    if (remainingSeconds <= 0) return;
     const interval = setInterval(() => {
       setRemainingSeconds((prev) => {
         if (prev <= 1) {
@@ -199,19 +198,20 @@ export default function Checkout() {
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [remainingSeconds]);
+  }, []);
 
   const formatCountdown = (secs: number) => {
     const m = Math.floor(secs / 60).toString().padStart(2, "0");
     const s = (secs % 60).toString().padStart(2, "0");
     return `${m}:${s}`;
   };
+  const paramsKey = params.toString();
   const [selections, setSelections] = useState<RoomSelection[]>(() =>
     parseSelections(params),
   );
   useEffect(() => {
-    setSelections(parseSelections(params));
-  }, [params]);
+    setSelections(parseSelections(new URLSearchParams(paramsKey)));
+  }, [paramsKey]);
 
   const handleRemoveRoom = (
     roomId: string,
@@ -304,16 +304,16 @@ export default function Checkout() {
 
   useEffect(() => {
     const update = () => {
-      const localCodes = getSavedPromotionCodes(user?.email).filter(
-        (c) => !usedPromoCodesSet.has(String(c).trim().toUpperCase()),
-      );
+      const localCodes = getSavedPromotionCodes(user?.email);
       const backendCodes = savedPromosBackend
-        ? savedPromosBackend
-            .filter((sp) => !sp.isUsed)
-            .map((sp) => sp.code || sp.promotionCode)
+        ? savedPromosBackend.map((sp) => sp.code || sp.promotionCode)
         : [];
       const allCodes = Array.from(new Set([...backendCodes, ...localCodes]));
-      setSavedPromotionCodes(allCodes);
+      setSavedPromotionCodes((prev) =>
+        prev.length === allCodes.length && prev.every((c, idx) => c === allCodes[idx])
+          ? prev
+          : allCodes,
+      );
     };
 
     update();
@@ -323,7 +323,7 @@ export default function Checkout() {
       window.removeEventListener("senviet_saved_promotions_changed", update);
       window.removeEventListener("storage", update);
     };
-  }, [user?.email, savedPromosBackend, usedPromoCodesSet]);
+  }, [user?.email, savedPromosBackend]);
 
   const hotelTarget = hotel?.name || String(hotelId);
 
@@ -367,68 +367,6 @@ export default function Checkout() {
     return { applicable: true };
   }, [promo, hotelId, matchedActivePromo, matchedSavedPromo, isEn]);
 
-  const savedPromotionItems = useMemo(() => {
-    const nowMs = Date.now();
-    const isNotExpired = (endDate?: string) => {
-      if (!endDate) return true;
-      const t = new Date(endDate).getTime();
-      return Number.isNaN(t) || t >= nowMs;
-    };
-
-    return savedPromotionCodes
-      .map((code) => {
-        const cleanCode = code.trim().toUpperCase();
-        const backendMatch = savedPromosBackend?.find(
-          (sp) =>
-            (sp.promotionCode && sp.promotionCode.toUpperCase() === cleanCode) ||
-            (sp.code && sp.code.toUpperCase().startsWith(cleanCode)),
-        );
-        const activeMatch = activePromotions.find(
-          (ap) => ap.code.trim().toUpperCase() === cleanCode,
-        );
-        const isWelcomeVoucher =
-          backendMatch?.promotionCode?.toUpperCase() === "WELCOME100";
-        if (!backendMatch && !activeMatch) return null;
-        if (backendMatch && !isNotExpired(backendMatch.endDate)) return null;
-        if (activeMatch && !isNotExpired(activeMatch.endDate)) return null;
-        const isAlreadyUsed = Boolean(backendMatch?.isUsed) || usedPromoCodesSet.has(cleanCode);
-        if (isAlreadyUsed) return null;
-
-        const promoHotelId = activeMatch?.hotelId ?? backendMatch?.hotelId;
-        const promoHotelName = activeMatch?.hotelName ?? backendMatch?.hotelName;
-        const hotelOk = promoHotelId == null || Number(promoHotelId) === Number(hotelId);
-        const hotelReason = !hotelOk
-          ? (isEn ? `Only applies at ${promoHotelName || `branch #${promoHotelId}`}` : `Chỉ áp dụng tại ${promoHotelName || `chi nhánh #${promoHotelId}`}`)
-          : undefined;
-
-        const backendDiscountText = backendMatch
-          ? backendMatch.discountType === "PERCENTAGE" || backendMatch.discountValue <= 100
-            ? `Giảm ${backendMatch.discountValue}%`
-            : `Giảm ${formatVnd(backendMatch.discountValue)}`
-          : activeMatch
-            ? activeMatch.discountType === "PERCENTAGE" || activeMatch.discountValue <= 100
-              ? `Giảm ${activeMatch.discountValue}%`
-              : `Giảm ${formatVnd(activeMatch.discountValue)}`
-            : undefined;
-        return {
-          code,
-          name:
-            (isWelcomeVoucher
-              ? isEn
-                ? "Welcome voucher"
-                : "Ưu đãi mừng đăng ký"
-              : undefined) ||
-            backendMatch?.title ||
-            activeMatch?.name ||
-            (isEn ? "Sen Việt promotion" : "Ưu đãi Sen Việt"),
-          discountText: backendDiscountText,
-          applicable: hotelOk,
-          disabledLabel: !hotelOk ? (isEn ? "Other branch" : "Khác chi nhánh") : "",
-          reason: !hotelOk ? hotelReason : undefined,
-        };
-      })
-      .filter((item): item is NonNullable<typeof item> => item !== null);
-  }, [savedPromotionCodes, savedPromosBackend, activePromotions, usedPromoCodesSet, hotelId, isEn]);
   const arrivalTime = params.get("arrivalTime") || "14:00";
   const departureTime = params.get("departureTime") || "12:00";
   const roomCount = selections.reduce(
@@ -463,6 +401,124 @@ export default function Checkout() {
     (sum, service) => sum + service.total,
     0,
   );
+  const savedPromotionItems = useMemo(() => {
+    const nowMs = Date.now();
+    const isNotExpired = (endDate?: string) => {
+      if (!endDate) return true;
+      const t = new Date(endDate).getTime();
+      return Number.isNaN(t) || t >= nowMs;
+    };
+    const bookingTotal = roomSubtotal + extraGuestCharge + serviceTotal;
+    const candidateCodes = Array.from(
+      new Set([
+        ...savedPromotionCodes.map((c) => c.trim().toUpperCase()),
+        ...activePromotions.map((ap) => ap.code.trim().toUpperCase()),
+      ]),
+    );
+
+    const items = candidateCodes
+      .map((cleanCode) => {
+        const backendMatch = savedPromosBackend?.find(
+          (sp) =>
+            (sp.promotionCode && sp.promotionCode.toUpperCase() === cleanCode) ||
+            (sp.code && sp.code.toUpperCase().startsWith(cleanCode)),
+        );
+        const activeMatch = activePromotions.find(
+          (ap) => ap.code.trim().toUpperCase() === cleanCode,
+        );
+        if (!backendMatch && !activeMatch) return null;
+
+        const isWelcomeVoucher =
+          cleanCode === "WELCOME100" ||
+          backendMatch?.promotionCode?.toUpperCase() === "WELCOME100";
+        const endDate = backendMatch?.endDate || activeMatch?.endDate;
+        const expired = !isNotExpired(endDate);
+        const isAlreadyUsed =
+          Boolean(backendMatch?.isUsed) || usedPromoCodesSet.has(cleanCode);
+        const promoHotelId = activeMatch?.hotelId ?? backendMatch?.hotelId;
+        const promoHotelName = activeMatch?.hotelName ?? backendMatch?.hotelName;
+        const hotelOk =
+          promoHotelId == null || Number(promoHotelId) === Number(hotelId);
+        const promoType = String(
+          activeMatch?.type || backendMatch?.type || "TOTAL",
+        ).toUpperCase();
+        const minBookingVal = Number(
+          activeMatch?.minBookingValue ?? backendMatch?.minBookingValue ?? 0,
+        );
+        const minFailed =
+          minBookingVal > 0 &&
+          (bookingTotal < minBookingVal ||
+            (isWelcomeVoucher && bookingTotal === minBookingVal));
+        const needsService = promoType === "SERVICE" && serviceTotal <= 0;
+
+        let disabledLabel = "";
+        let reason: string | undefined;
+        if (isAlreadyUsed) {
+          disabledLabel = isEn ? "Used" : "Đã sử dụng";
+          reason = isEn
+            ? "Already used on a previous booking"
+            : "Bạn đã sử dụng mã này trước đó";
+        } else if (expired) {
+          disabledLabel = isEn ? "Expired" : "Hết hạn";
+          reason = isEn ? "Promotion has expired" : "Mã khuyến mãi đã hết hạn";
+        } else if (!hotelOk) {
+          disabledLabel = isEn ? "Other branch" : "Khác chi nhánh";
+          reason = isEn
+            ? `Only valid at ${promoHotelName || `branch #${promoHotelId}`}`
+            : `Chỉ áp dụng tại ${promoHotelName || `chi nhánh #${promoHotelId}`}`;
+        } else if (needsService) {
+          disabledLabel = isEn ? "Need service" : "Chưa đủ ĐK";
+          reason = isEn
+            ? "Add a service in Step 3 to use this voucher"
+            : "Cần chọn thêm dịch vụ đi kèm ở Bước 3";
+        } else if (minFailed) {
+          const shortfall = Math.max(0, minBookingVal - bookingTotal);
+          disabledLabel = isEn ? "Min spend" : "Chưa đủ ĐK";
+          reason = isEn
+            ? `Min order ${formatVnd(minBookingVal)} (need ${formatVnd(shortfall)} more)`
+            : `Đơn tối thiểu ${formatVnd(minBookingVal)} (thiếu ${formatVnd(shortfall)})`;
+        }
+
+        const applicable = !disabledLabel;
+        const source = backendMatch || activeMatch!;
+        const discountText =
+          source.discountType === "PERCENTAGE" || source.discountValue <= 100
+            ? `Giảm ${source.discountValue}%`
+            : `Giảm ${formatVnd(source.discountValue)}`;
+
+        return {
+          code: backendMatch?.code || activeMatch?.code || cleanCode,
+          name:
+            (isWelcomeVoucher
+              ? isEn
+                ? "Welcome voucher"
+                : "Ưu đãi mừng đăng ký"
+              : undefined) ||
+            backendMatch?.title ||
+            activeMatch?.name ||
+            (isEn ? "Sen Việt promotion" : "Ưu đãi Sen Việt"),
+          discountText,
+          applicable,
+          disabledLabel,
+          reason,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    // Shopee-style sorting: eligible vouchers on top, greyed-out ineligible ones below
+    items.sort((a, b) => Number(b.applicable) - Number(a.applicable));
+    return items;
+  }, [
+    savedPromotionCodes,
+    savedPromosBackend,
+    activePromotions,
+    usedPromoCodesSet,
+    hotelId,
+    roomSubtotal,
+    extraGuestCharge,
+    serviceTotal,
+    isEn,
+  ]);
   const roomServiceLines = useMemo<BookingService[]>(
     () =>
       selections.flatMap((selection) =>
@@ -1051,6 +1107,11 @@ export default function Checkout() {
                               <span className="mt-0.5 inline-block text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                                 {item.discountText}
                               </span>
+                            )}
+                            {!item.applicable && item.reason && (
+                              <p className="mt-0.5 text-[11px] font-medium text-rose-600/90 dark:text-rose-400/90 line-clamp-1">
+                                • {item.reason}
+                              </p>
                             )}
                           </div>
                           <span

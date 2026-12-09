@@ -92,17 +92,27 @@ export const hotelApi = baseApi.injectEndpoints({
       async queryFn(_arg, _queryApi, _extraOptions, fetchWithBQ) {
         try {
           const result = await fetchWithBQ({
-            url: "/province/public/all",
+            url: "/hotel/public/all",
             method: "GET",
           });
           if (result.error) {
             return { data: [] };
           }
-          const response = result.data as ApiResponse<PublicProvince[]>;
+          const response = result.data as ApiResponse<PublicHotel[]>;
           if (!response || !Array.isArray(response.result) || response.result.length === 0) {
             return { data: [] };
           }
-          return { data: response.result };
+          const provinceMap = new Map<string, PublicProvince>();
+          for (const h of response.result) {
+            const name = h.provinceName?.trim();
+            if (!name || provinceMap.has(name)) continue;
+            provinceMap.set(name, {
+              id: name,
+              name,
+              backgroundImageUrl: h.imageUrls?.[0] ?? null,
+            });
+          }
+          return { data: Array.from(provinceMap.values()) };
         } catch {
           return { data: [] };
         }
