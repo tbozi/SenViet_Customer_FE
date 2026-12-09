@@ -39,9 +39,9 @@ export function formatChatReply(text: string): string {
     );
   });
 
-  // 2. Bold & Italic
+  // 2. Bold & Italic (collapse accidental newlines inside **...** so list items don't break)
   safe = safe
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*\*([\s\S]+?)\*\*/g, (_m, inner: string) => `<strong>${inner.replace(/\s*\n\s*/g, " ").trim()}</strong>`)
     .replace(/\*([^\s*\n][^*\n]*?)\*/g, "<em>$1</em>");
 
   // 3. Bare URLs (not already wrapped in markdown link)
