@@ -1232,8 +1232,8 @@ export default function AiChatPage() {
             )}
           </div>
 
-          {/* Contextual Quick Replies Bar */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-t border-border bg-muted/30 px-4 py-2.5 whitespace-nowrap">
+          {/* Contextual Quick Replies Bar (mobile/tablet only; desktop uses sidebar) */}
+          <div className="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar border-t border-border bg-muted/30 px-4 py-2.5 whitespace-nowrap">
             {quickPrompts.map((q) => (
               <button
                 key={q}
