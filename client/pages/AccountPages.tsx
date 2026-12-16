@@ -190,6 +190,10 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   useEffect(() => {
     setVerificationStep(false);
     setAccountStep(false);
+    setPassword("");
+    setConfirmPassword("");
+    setShowPassword(false);
+    setShowConfirmPassword(false);
     setOtp("");
     setError("");
     setResendMessage("");
@@ -306,6 +310,10 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               ? "auth.walkInFound"
               : "auth.newCustomer",
           );
+          setPassword("");
+          setConfirmPassword("");
+          setShowPassword(false);
+          setShowConfirmPassword(false);
           setAccountStep(true);
           setError("");
         } catch (requestError: any) {
@@ -551,7 +559,12 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               ? t("auth.accountInfoSubtitle")
               : t("auth.registerSubtitle")}
         </p>
-        <form noValidate onSubmit={submit} className="mt-8 space-y-4">
+        <form
+          noValidate
+          autoComplete={mode === "register" ? "off" : "on"}
+          onSubmit={submit}
+          className="mt-8 space-y-4"
+        >
           {mode === "register" && !accountStep && (
             <>
               <label className="block text-sm font-medium text-primary">
@@ -618,6 +631,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                   <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <input
                     required
+                    name="register-email"
+                    autoComplete="off"
                     type="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
@@ -633,6 +648,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                 <div className="relative mt-1">
                   <input
                     required
+                    name="register-new-password"
+                    autoComplete="new-password"
                     type={showPassword ? "text" : "password"}
                     minLength={6}
                     value={password}
@@ -665,6 +682,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                 <div className="relative mt-1">
                   <input
                     required
+                    name="register-confirm-password"
+                    autoComplete="new-password"
                     type={showConfirmPassword ? "text" : "password"}
                     minLength={6}
                     value={confirmPassword}
