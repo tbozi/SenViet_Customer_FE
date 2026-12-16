@@ -658,8 +658,9 @@ export default function AiChatPage() {
       ].slice(-10);
 
       if (isBookingAction && state?.bookingId) {
-        const checkIn = state.checkIn || new Date().toISOString().slice(0, 10);
-        const checkOut = state.checkOut || new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+        const vnDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(d);
+        const checkIn = state.checkIn || vnDate(new Date());
+        const checkOut = state.checkOut || vnDate(new Date(Date.now() + 86400000));
         const nights = Math.max(1, Math.round((new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000) || 1);
         const payAmount = Number(state.amountToPay || state.totalAmount || 0);
         saveBooking({
