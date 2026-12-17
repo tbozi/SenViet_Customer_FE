@@ -928,6 +928,8 @@ export default function ChatWidget() {
 
   const [isTyping, setIsTyping] = useState(false);
 
+  const isSendingLocalRef = useRef(false);
+
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -1736,7 +1738,7 @@ export default function ChatWidget() {
     fetchHistory();
 
     const syncFromStorage = () => {
-      if (!isMounted) return;
+      if (!isMounted || isSendingLocalRef.current) return;
       const syncedSession = getStoredSessionId(sessionKey);
       sessionIdRef.current = syncedSession;
       const syncedMsgs = getInitialCachedMessages(cacheKey);
@@ -1763,7 +1765,7 @@ export default function ChatWidget() {
 
   // Nếu tab/giao diện khác đang gửi tin nhắn chờ AI trả lời, tự đồng bộ lại khi server hoàn tất
   useEffect(() => {
-    if (!isTyping) return;
+    if (!isTyping || isSendingLocalRef.current) return;
     const timer = setInterval(() => {
       const curSession = sessionIdRef.current;
       const stillTyping = readChatTypingState(userKey, curSession);
@@ -1852,7 +1854,8 @@ export default function ChatWidget() {
 
   const send = useCallback(
     async (text: string) => {
-      if (!text.trim() || isTyping) return;
+      if (!text.trim() || isTyping || isSendingLocalRef.current) return;
+      isSendingLocalRef.current = true;
       if (wantsListeningRef.current) {
         wantsListeningRef.current = false;
         try { recognitionRef.current?.stop(); } catch {}
@@ -1867,13 +1870,12 @@ export default function ChatWidget() {
 
       const userMsg: Message = { id: Date.now(), from: "user", text };
 
+      setIsTyping(true);
+      setChatTypingState(userKey, true, sessionIdRef.current);
       setMessages((prev) => [...prev, userMsg]);
       appendChatMessageToStorage(cacheKey, userMsg);
 
       setInput("");
-
-      setIsTyping(true);
-      setChatTypingState(userKey, true, sessionIdRef.current);
 
 
 
@@ -2302,6 +2304,7 @@ export default function ChatWidget() {
         appendChatMessageToStorage(cacheKey, errMsg);
         setMessages((prev) => [...prev, errMsg]);
       } finally {
+        isSendingLocalRef.current = false;
         setChatTypingState(userKey, false, sessionIdRef.current);
         setIsTyping(false);
       }
