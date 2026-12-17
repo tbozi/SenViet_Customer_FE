@@ -1838,10 +1838,11 @@ export default function ChatWidget() {
   // Focus input when opened
 
   useEffect(() => {
-
-    if (open) setTimeout(() => inputRef.current?.focus(), 100);
-
-  }, [open]);
+    if (open && !isTyping) {
+      const timer = window.setTimeout(() => inputRef.current?.focus(), 30);
+      return () => window.clearTimeout(timer);
+    }
+  }, [open, isTyping]);
 
 
 
@@ -4094,7 +4095,13 @@ export default function ChatWidget() {
 
               // 1. Ánh xạ thẻ thanh toán PayOS nếu tin nhắn này có lưu thông tin thanh toán
 
-              if (m.state?.qrUrl && m.state?.currentStep === "PAYMENT_PROCESSING" && m.state?.status !== "CANCELLED") {
+              if (
+                (m.state?.qrUrl || m.state?.checkoutUrl) &&
+                (m.state?.currentStep === "PAYMENT_PROCESSING" ||
+                  m.state?.cardAction === "SHOW_PAYOS_PAYMENT" ||
+                  m.state?.status === "PENDING_PAYMENT") &&
+                m.state?.status !== "CANCELLED"
+              ) {
 
                 const qtyPrefix = m.state.roomQty && m.state.roomQty > 1 ? `${m.state.roomQty} x ` : "";
 
@@ -4122,7 +4129,7 @@ export default function ChatWidget() {
 
                   totalAmount: m.state.amountToPay || 350000,
 
-                  qrCodeUrl: m.state.qrUrl || "",
+                  qrCodeUrl: m.state.qrUrl || m.state.checkoutUrl || "",
 
                   checkoutUrl: m.state.checkoutUrl || ""
 
@@ -4759,7 +4766,9 @@ export default function ChatWidget() {
 
                                   src={
 
-                                    payosPayment.qrCodeUrl.startsWith("http")
+                                    payosPayment.qrCodeUrl.startsWith("data:image") ||
+                                    (payosPayment.qrCodeUrl.startsWith("http") &&
+                                      !payosPayment.qrCodeUrl.includes("pay.payos.vn"))
 
                                       ? payosPayment.qrCodeUrl
 
