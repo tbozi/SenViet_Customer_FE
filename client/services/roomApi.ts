@@ -566,26 +566,25 @@ export async function fetchRoomsByHotel(
 
 
 
-      // Chỉ lấy phòng READY (hoặc phòng trống do backend đã lọc theo ngày) để khách có thể chọn
-      const readyRooms = sameType.filter((r) => {
-        const st = String(r.roomStatus || "").toUpperCase();
-        if (checkIn && checkOut) {
-          return st !== "MAINTENANCE" && st !== "INACTIVE";
-        }
-        return st === "READY" || st === "AVAILABLE" || st === "";
-      });
+      // Chỉ lấy phòng READY (hoặc phòng trống do backend đã lọc theo ngày; nếu nhận phòng hôm nay thì loại luôn IN_USE/CLEANING)
+      const nowVn = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
+      const todayIso = `${nowVn.getFullYear()}-${String(nowVn.getMonth() + 1).padStart(2, "0")}-${String(nowVn.getDate()).padStart(2, "0")}`;
+      const isTodayCheckIn = Boolean(checkIn && String(checkIn).slice(0, 10) <= todayIso);
+      const readyRooms = sameType
+        .filter((r) => {
+          const st = String(r.roomStatus || "").toUpperCase();
+          if (checkIn && checkOut) {
+            if (isTodayCheckIn && (st === "IN_USE" || st === "CLEANING")) return false;
+            return st !== "MAINTENANCE" && st !== "INACTIVE" && st !== "CLEANING";
+          }
+          return st === "READY" || st === "AVAILABLE" || st === "";
+        })
+        .sort((a, b) => (a.totalPrice ?? a.basePrice ?? 0) - (b.totalPrice ?? b.basePrice ?? 0));
 
+      const representativeRoom = readyRooms[0] ?? group;
+      const ui = mapBackendRoomToUiRoom(representativeRoom);
 
-
-
-
-
-
-      const ui = mapBackendRoomToUiRoom(group);
-
-
-
-      const imageSource = readyRooms[0] ?? group;
+      const imageSource = representativeRoom;
 
       const allImages = [...new Set([
 
