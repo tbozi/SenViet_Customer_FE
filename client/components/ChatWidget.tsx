@@ -251,6 +251,10 @@ export interface RoomOptionItem {
 
   price: number | string;
 
+  basePrice?: number;
+
+  amenitiesPrice?: number;
+
 }
 
 
@@ -4223,7 +4227,9 @@ export default function ChatWidget() {
                         .map((r: any) => ({
                           type: r.roomType || "",
                           typeName: r.roomTypeName || r.roomType,
-                          price: r.pricePerNight || 0
+                          price: r.pricePerNight || 0,
+                          basePrice: typeof r.basePricePerNight === "number" ? r.basePricePerNight : undefined,
+                          amenitiesPrice: typeof r.amenitiesPricePerNight === "number" ? r.amenitiesPricePerNight : undefined,
                         }))
                     : []
 
@@ -5003,6 +5009,20 @@ export default function ChatWidget() {
                                     <span className="text-[10px] font-normal text-muted-foreground"> / {isEn ? "night" : "đêm"}</span>
 
                                   </div>
+
+                                  {typeof opt.basePrice === "number" && typeof opt.amenitiesPrice === "number" && opt.amenitiesPrice > 0 && (
+
+                                    <div className="text-[10px] text-muted-foreground mt-0.5">
+
+                                      {isEn
+
+                                        ? `Room ${formatVnd(opt.basePrice)} + Amenities ${formatVnd(opt.amenitiesPrice)}`
+
+                                        : `Giá loại phòng ${formatVnd(opt.basePrice)} + Tiện ích ${formatVnd(opt.amenitiesPrice)}`}
+
+                                    </div>
+
+                                  )}
 
                                 </div>
 
