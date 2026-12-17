@@ -5013,20 +5013,6 @@ export default function ChatWidget() {
 
                                   </div>
 
-                                  {typeof opt.basePrice === "number" && typeof opt.amenitiesPrice === "number" && opt.amenitiesPrice > 0 && (
-
-                                    <div className="text-[10px] text-muted-foreground mt-0.5">
-
-                                      {isEn
-
-                                        ? `Room ${formatVnd(opt.basePrice)} + Amenities ${formatVnd(opt.amenitiesPrice)}`
-
-                                        : `Giá loại phòng ${formatVnd(opt.basePrice)} + Tiện ích ${formatVnd(opt.amenitiesPrice)}`}
-
-                                    </div>
-
-                                  )}
-
                                 </div>
 
                                 <Button
