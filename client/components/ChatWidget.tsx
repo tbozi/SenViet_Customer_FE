@@ -4213,15 +4213,19 @@ export default function ChatWidget() {
 
                   customerPhone: m.state.guestInfo?.phone,
 
-                  roomOptions: (m.state.availableRooms && m.state.availableRooms.length > 0) ? m.state.availableRooms.map((r: any) => ({
-
-                    type: r.roomType || "",
-
-                    typeName: r.roomTypeName || r.roomType,
-
-                    price: r.pricePerNight || 0
-
-                  })) : []
+                  roomOptions: (m.state.availableRooms && m.state.availableRooms.length > 0)
+                    ? m.state.availableRooms
+                        .filter(
+                          (r: any) =>
+                            (r.availableQty === undefined || Number(r.availableQty) > 0) &&
+                            r.isAvailable !== false
+                        )
+                        .map((r: any) => ({
+                          type: r.roomType || "",
+                          typeName: r.roomTypeName || r.roomType,
+                          price: r.pricePerNight || 0
+                        }))
+                    : []
 
                 };
 
