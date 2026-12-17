@@ -1962,7 +1962,19 @@ export default function ChatWidget() {
 
 
 
-        const validState = isBookingAction && !shouldSuppressBookingCard(reply, state) ? state : undefined;
+        const isPayosOrReservation =
+          Boolean(
+            state &&
+            state.status !== "CANCELLED" &&
+            (state.cardAction === "SHOW_PAYOS_PAYMENT" ||
+              state.cardAction === "SHOW_HOTEL_RESERVATION" ||
+              (state.qrUrl && state.currentStep === "PAYMENT_PROCESSING"))
+          );
+
+        const validState =
+          isBookingAction && (isPayosOrReservation || !shouldSuppressBookingCard(reply, state))
+            ? state
+            : undefined;
 
         const botMsg: Message = { id: Date.now() + 1, from: "bot", text: reply, state: validState };
         appendChatMessageToStorage(cacheKey, botMsg);
