@@ -384,11 +384,10 @@ export function mapBackendRoomToUiRoom(room: BackendRoomResponse): RoomType {
 
     capacity: {
 
-
-
       adults: room.standardCapacity ?? 0,
 
-      children: room.maxExtraGuests ?? 0,
+      // DB chỉ quy định standardCapacity + maxExtraGuests (không tách riêng sức chứa trẻ em)
+      children: 0,
 
       infants: 0,
 

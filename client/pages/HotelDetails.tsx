@@ -2364,11 +2364,13 @@ export default function HotelDetails() {
 
                             <span>
 
-                              {isEn
-
-                                ? `${room.capacity.adults} Adults · ${room.capacity.children} Children`
-
-                                : `${room.capacity.adults} Người lớn · ${room.capacity.children} Trẻ em`}
+                              {(() => {
+                                const stdCap = room.standardCapacity ?? room.capacity.adults ?? 0;
+                                const maxCap = stdCap + (room.maxExtraGuests ?? 0);
+                                return isEn
+                                  ? `Standard ${stdCap} guests · Max ${maxCap} guests`
+                                  : `Chuẩn ${stdCap} khách · Tối đa ${maxCap} khách`;
+                              })()}
 
                             </span>
 
@@ -3912,7 +3914,13 @@ export default function HotelDetails() {
 
                 <p className="font-bold">
 
-                  {selectedRoomModal.capacity.adults} {isEn ? "adults" : "người lớn"}
+                  {(() => {
+                    const stdCap = selectedRoomModal.standardCapacity ?? selectedRoomModal.capacity.adults ?? 0;
+                    const maxCap = stdCap + (selectedRoomModal.maxExtraGuests ?? 0);
+                    return isEn
+                      ? `Standard ${stdCap} guests · Max ${maxCap} guests`
+                      : `Chuẩn ${stdCap} khách · Tối đa ${maxCap} khách`;
+                  })()}
 
                 </p>
 
