@@ -6,6 +6,7 @@ export interface PublicHotel {
   address: string;
   phone: string;
   provinceName: string | null;
+  paymentTimeoutMinutes?: number | null;
   startingPrice: number | null;
   imageUrls: string[];
 }

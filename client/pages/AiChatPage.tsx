@@ -1023,7 +1023,7 @@ export default function AiChatPage() {
                               </span>
                             ) : (
                               <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                                <Clock className="h-4 w-4" /> {isEn ? "Temporary Room Hold (5 mins)" : "Đơn giữ chỗ tạm thời (5 phút)"}
+                                <Clock className="h-4 w-4" /> {isEn ? `Temporary Room Hold (${m.state?.paymentTimeoutMinutes || 5} mins)` : `Đơn giữ chỗ tạm thời (${m.state?.paymentTimeoutMinutes || 5} phút)`}
                               </span>
                             )}
                             <span

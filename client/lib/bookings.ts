@@ -110,6 +110,7 @@ export interface Booking {
   cancellationPolicy?: string;
   cancellation?: CancellationInfo;
   holdUntil: string;
+  paymentTimeoutMinutes?: number;
   arrivalTime?: string;
   departureTime?: string;
   surcharge?: number;

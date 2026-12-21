@@ -59,7 +59,12 @@ export default function BookingSuccess() {
   // QR Modal States (Chuẩn giao diện POS / VietQR của Dung)
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [countdown, setCountdown] = useState(300);
+  const timeoutMinutes =
+    booking?.paymentTimeoutMinutes && booking.paymentTimeoutMinutes >= 1
+      ? booking.paymentTimeoutMinutes
+      : 5;
+  const timeoutSeconds = timeoutMinutes * 60;
+  const [countdown, setCountdown] = useState(timeoutSeconds);
   const [qrData, setQrData] = useState<{
     orderId: string;
     amount: number;
@@ -78,7 +83,7 @@ export default function BookingSuccess() {
       timer = setInterval(() => {
         setCountdown((prev) => {
           if (prev <= 1) {
-            toast.error("Thời gian giữ phòng (5 phút) đã hết hạn! Đơn đặt phòng đã được tự động hủy.");
+            toast.error(`Thời gian giữ phòng (${timeoutMinutes} phút) đã hết hạn! Đơn đặt phòng đã được tự động hủy.`);
             setQrModalOpen(false);
             if (booking) {
               updateBooking(booking.id, { status: "cancelled" });
@@ -139,12 +144,14 @@ export default function BookingSuccess() {
       const createdTime = new Date(b.createdAt).getTime();
       const now = Date.now();
       const elapsedSeconds = (now - createdTime) / 1000;
-      if (elapsedSeconds >= 300) {
+      const bTimeoutSecs =
+        (b.paymentTimeoutMinutes && b.paymentTimeoutMinutes >= 1 ? b.paymentTimeoutMinutes : 5) * 60;
+      if (elapsedSeconds >= bTimeoutSecs) {
         updateBooking(b.id, { status: "cancelled" });
         setBooking((curr) => (curr ? { ...curr, status: "cancelled" } : undefined));
         setCountdown(0);
       } else {
-        const remaining = Math.max(5, Math.floor(300 - elapsedSeconds));
+        const remaining = Math.max(5, Math.floor(bTimeoutSecs - elapsedSeconds));
         setCountdown(remaining);
       }
     }
@@ -249,7 +256,7 @@ export default function BookingSuccess() {
           qrUrl: qrCodeUrl,
           checkoutUrl,
         });
-        setCountdown(300);
+        setCountdown(timeoutSeconds);
         setQrModalOpen(true);
         setIsPaying(false);
         return;
@@ -456,9 +463,9 @@ export default function BookingSuccess() {
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
             {isCancelled
-              ? (isEn ? "Hold time (5 minutes) has ended. Rooms were automatically released for other guests. Please rebook if you still wish to stay." : "Thời gian giữ phòng (5 phút) đã kết thúc. Phòng đã được hệ thống tự động hoàn trả để phục vụ khách hàng khác. Quý khách vui lòng đặt lại phòng nếu vẫn có nhu cầu lưu trú.")
+              ? (isEn ? `Hold time (${timeoutMinutes} minutes) has ended. Rooms were automatically released for other guests. Please rebook if you still wish to stay.` : `Thời gian giữ phòng (${timeoutMinutes} phút) đã kết thúc. Phòng đã được hệ thống tự động hoàn trả để phục vụ khách hàng khác. Quý khách vui lòng đặt lại phòng nếu vẫn có nhu cầu lưu trú.`)
               : pending
-              ? (isEn ? "Room is being held for 5 minutes. Please complete payment to confirm your booking." : "Phòng đang được giữ trong 5 phút. Vui lòng hoàn tất thanh toán để xác nhận booking.")
+              ? (isEn ? `Room is being held for ${timeoutMinutes} minutes. Please complete payment to confirm your booking.` : `Phòng đang được giữ trong ${timeoutMinutes} phút. Vui lòng hoàn tất thanh toán để xác nhận booking.`)
               : (isEn ? "Thank you for choosing Sen Việt Hotels & Resorts. Your reservation has been successfully paid." : "Cảm ơn bạn đã lựa chọn Sen Việt Hotels & Resorts. Đơn đặt phòng của bạn đã được thanh toán thành công.")}
           </p>
         </header>
@@ -472,7 +479,7 @@ export default function BookingSuccess() {
                     {isEn ? "Reservation automatically cancelled" : "Đơn đặt phòng đã bị hủy tự động"}
                   </p>
                   <p className="mt-1 text-rose-700 dark:text-rose-300 leading-relaxed">
-                    {isEn ? "According to Sen Việt policy, if payment is not completed within 5 minutes, reservations are automatically cancelled and rooms released for other guests." : "Theo quy định của chuỗi khách sạn Sen Việt, sau 5 phút nếu đơn đặt phòng chưa hoàn tất thanh toán, hệ thống sẽ tự động hủy đơn và mở lại phòng cho các khách hàng khác."}
+                    {isEn ? `According to Sen Việt policy, if payment is not completed within ${timeoutMinutes} minutes, reservations are automatically cancelled and rooms released for other guests.` : `Theo quy định của chuỗi khách sạn Sen Việt, sau ${timeoutMinutes} phút nếu đơn đặt phòng chưa hoàn tất thanh toán, hệ thống sẽ tự động hủy đơn và mở lại phòng cho các khách hàng khác.`}
                   </p>
                 </div>
               </div>
@@ -749,7 +756,7 @@ export default function BookingSuccess() {
                   Đã hết hạn giữ phòng
                 </p>
                 <p className="mt-1 text-xs text-rose-600">
-                  Thời gian giữ phòng 5 phút đã kết thúc và phòng đã được nhả về hệ thống.
+                  Thời gian giữ phòng {timeoutMinutes} phút đã kết thúc và phòng đã được nhả về hệ thống.
                 </p>
                 <Button asChild className="mt-4 w-full rounded-full bg-rose-600 font-bold text-white shadow-md hover:bg-rose-700">
                   <Link to={booking.hotelSlug ? `/hotels/${booking.hotelSlug}` : "/hotels"}>
@@ -818,7 +825,7 @@ export default function BookingSuccess() {
           <div className="flex items-center justify-between border-b border-slate-100 bg-card text-card-foreground px-7 py-4">
             <div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{isEn ? "Pay via QR Code" : "Thanh toán qua mã QR"}</h2>
-              <p className="text-xs text-slate-500 mt-0.5">{isEn ? "QR code is valid for 5 minutes" : "Mã QR có hiệu lực trong 5 phút"}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{isEn ? `QR code is valid for ${timeoutMinutes} minutes` : `Mã QR có hiệu lực trong ${timeoutMinutes} phút`}</p>
             </div>
             <div className="flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200 shadow-sm">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -1006,7 +1013,7 @@ export default function BookingSuccess() {
               ) : (
                 <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-rose-600">
                   <AlertCircle className="h-4 w-4" />
-                  <span>Mã QR đã hết thời gian hiệu lực (5 phút)</span>
+                  <span>Mã QR đã hết thời gian hiệu lực ({timeoutMinutes} phút)</span>
                 </div>
               )}
               {qrData?.checkoutUrl && qrData.checkoutUrl.startsWith("http") && countdown > 0 && (

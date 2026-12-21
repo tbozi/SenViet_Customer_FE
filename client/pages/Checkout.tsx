@@ -172,20 +172,40 @@ export default function Checkout() {
     "idle",
   );
 
-  // Bộ đếm thời gian giữ phòng 5 phút (300 giây)
+  const paymentTimeoutMinutes =
+    hotel?.paymentTimeoutMinutes && hotel.paymentTimeoutMinutes >= 1
+      ? hotel.paymentTimeoutMinutes
+      : 5;
+
+  // Bộ đếm thời gian giữ phòng theo cấu hình chi nhánh (mặc định 5 phút)
   const [remainingSeconds, setRemainingSeconds] = useState<number>(() => {
     const key = `senviet_checkout_timer_${params.get("hotel") || "draft"}`;
     const saved = sessionStorage.getItem(key);
     const now = Date.now();
+    const totalSecs = paymentTimeoutMinutes * 60;
     if (saved) {
       const startTime = parseInt(saved, 10);
       const elapsed = Math.floor((now - startTime) / 1000);
-      const left = 300 - elapsed;
+      const left = totalSecs - elapsed;
       if (left > 0) return left;
     }
     sessionStorage.setItem(key, String(now));
-    return 300;
+    return totalSecs;
   });
+
+  useEffect(() => {
+    const key = `senviet_checkout_timer_${params.get("hotel") || "draft"}`;
+    const saved = sessionStorage.getItem(key);
+    const now = Date.now();
+    const totalSecs = paymentTimeoutMinutes * 60;
+    if (saved) {
+      const startTime = parseInt(saved, 10);
+      const elapsed = Math.floor((now - startTime) / 1000);
+      setRemainingSeconds(Math.max(0, totalSecs - elapsed));
+    } else {
+      setRemainingSeconds(totalSecs);
+    }
+  }, [paymentTimeoutMinutes, params]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -929,7 +949,8 @@ export default function Checkout() {
       specialRequest: request,
       cancellationDeadline: cancellationDeadlineFor(firstCheckIn),
       cancellationPolicy: getCancellationPolicy(firstCheckIn).policy,
-      holdUntil: new Date(Date.now() + 5 * 60000).toISOString(),
+      holdUntil: new Date(Date.now() + paymentTimeoutMinutes * 60000).toISOString(),
+      paymentTimeoutMinutes,
       arrivalTime,
       departureTime,
       extraGuestCharge,
@@ -965,8 +986,8 @@ export default function Checkout() {
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {isEn
-            ? "Apply a promo code or saved voucher, review your summary, and click Confirm Booking to hold your room for 5 minutes and proceed to Step 5 (Payment)."
-            : "Áp dụng mã khuyến mãi hoặc voucher đã lưu, kiểm tra lại tóm tắt và bấm Xác nhận đặt phòng để giữ phòng 5 phút trước khi sang Bước 5 (Thanh toán)."}
+            ? `Apply a promo code or saved voucher, review your summary, and click Confirm Booking to hold your room for ${paymentTimeoutMinutes} minutes and proceed to Step 5 (Payment).`
+            : `Áp dụng mã khuyến mãi hoặc voucher đã lưu, kiểm tra lại tóm tắt và bấm Xác nhận đặt phòng để giữ phòng ${paymentTimeoutMinutes} phút trước khi sang Bước 5 (Thanh toán).`}
         </p>
 
         <form
@@ -1028,8 +1049,8 @@ export default function Checkout() {
               </h2>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {isEn
-                  ? "Enter a promo code or pick a saved voucher below. After clicking Confirm Booking, your room is held for 5 minutes and you will proceed to Step 5 (Payment)."
-                  : "Nhập mã khuyến mãi hoặc chọn voucher đã lưu bên dưới. Sau khi bấm Xác nhận đặt phòng, hệ thống sẽ giữ phòng 5 phút và chuyển sang Bước 5 (Thanh toán)."}
+                  ? `Enter a promo code or pick a saved voucher below. After clicking Confirm Booking, your room is held for ${paymentTimeoutMinutes} minutes and you will proceed to Step 5 (Payment).`
+                  : `Nhập mã khuyến mãi hoặc chọn voucher đã lưu bên dưới. Sau khi bấm Xác nhận đặt phòng, hệ thống sẽ giữ phòng ${paymentTimeoutMinutes} phút và chuyển sang Bước 5 (Thanh toán).`}
               </p>
 
               <div className="mt-4 flex gap-2">
