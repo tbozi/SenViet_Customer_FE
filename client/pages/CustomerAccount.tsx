@@ -179,7 +179,11 @@ export default function CustomerAccount() {
         email: user?.email || "",
         specialRequest: "",
         cancellationDeadline: checkIn ? `${checkIn}T14:00:00` : "",
-        holdUntil: new Date(Date.now() + 5 * 60000).toISOString(),
+        holdUntil: new Date(
+          (sb.createdAt ? new Date(sb.createdAt).getTime() : Date.now()) +
+            ((sb as { paymentTimeoutMinutes?: number }).paymentTimeoutMinutes || 5) * 60000,
+        ).toISOString(),
+        paymentTimeoutMinutes: (sb as { paymentTimeoutMinutes?: number }).paymentTimeoutMinutes || 5,
       };
     });
 

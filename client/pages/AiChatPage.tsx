@@ -687,7 +687,8 @@ export default function AiChatPage() {
           email: state.guestInfo?.email || user?.email || "",
           specialRequest: "",
           cancellationDeadline: `${checkIn}T14:00:00`,
-          holdUntil: new Date(Date.now() + 5 * 60000).toISOString(),
+          holdUntil: new Date(Date.now() + (state.paymentTimeoutMinutes || 5) * 60000).toISOString(),
+          paymentTimeoutMinutes: state.paymentTimeoutMinutes || 5,
         });
         store.dispatch(baseApi.util.invalidateTags(["Booking", "Promotion"]));
       }

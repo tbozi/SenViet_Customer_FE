@@ -2223,7 +2223,8 @@ export default function ChatWidget() {
 
               cancellationDeadline: "",
 
-              holdUntil: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+              holdUntil: new Date(Date.now() + (state.paymentTimeoutMinutes || 5) * 60 * 1000).toISOString(),
+              paymentTimeoutMinutes: state.paymentTimeoutMinutes || 5,
 
             });
 

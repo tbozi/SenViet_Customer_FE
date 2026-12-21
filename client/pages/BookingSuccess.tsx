@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n";
+import { useGetPublicHotelsQuery } from "@/services/hotelApi";
 
 function dateTime(date: string, time: string, isEn = false) {
   return `${time}, ${new Date(`${date}T12:00:00`).toLocaleDateString(isEn ? "en-US" : "vi-VN")}`;
@@ -52,6 +53,12 @@ export default function BookingSuccess() {
     : bookingsList[0];
 
   const [booking, setBooking] = useState<Booking | undefined>(foundBooking);
+  const { data: publicHotels = [] } = useGetPublicHotelsQuery();
+  const matchedHotel = publicHotels.find(
+    (h) =>
+      String(h.id) === String(booking?.hotelSlug || "") ||
+      (booking?.hotelName && h.name.toLowerCase() === booking.hotelName.toLowerCase()),
+  );
   const [isPaying, setIsPaying] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"BANK" | "EWALLET" | "CASH">("BANK");
   const autoTriggeredQrRef = useRef(false);
@@ -62,9 +69,18 @@ export default function BookingSuccess() {
   const timeoutMinutes =
     booking?.paymentTimeoutMinutes && booking.paymentTimeoutMinutes >= 1
       ? booking.paymentTimeoutMinutes
-      : 5;
+      : matchedHotel?.paymentTimeoutMinutes && matchedHotel.paymentTimeoutMinutes >= 1
+        ? matchedHotel.paymentTimeoutMinutes
+        : 5;
   const timeoutSeconds = timeoutMinutes * 60;
   const [countdown, setCountdown] = useState(timeoutSeconds);
+
+  useEffect(() => {
+    if (!booking || booking.status !== "pending_payment") return;
+    const createdTime = booking.createdAt ? new Date(booking.createdAt).getTime() : Date.now();
+    const elapsedSeconds = Math.max(0, (Date.now() - createdTime) / 1000);
+    setCountdown(elapsedSeconds >= timeoutSeconds ? 0 : Math.max(1, Math.floor(timeoutSeconds - elapsedSeconds)));
+  }, [timeoutSeconds, booking?.id, booking?.createdAt, booking?.status]);
   const [qrData, setQrData] = useState<{
     orderId: string;
     amount: number;
