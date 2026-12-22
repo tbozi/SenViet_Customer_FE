@@ -376,63 +376,34 @@ const hotelIdToSlugMap: Record<number, string> = {
 
 
 function getSlugFromHotelName(name?: string, id?: number): string {
-
-  if (id && hotelIdToSlugMap[id]) return hotelIdToSlugMap[id];
-
-  if (!name) return "sen-viet-an-nhon";
-
+  if (id && id > 0) return String(id);
+  if (!name) return "";
   const lower = name.toLowerCase();
-
   if (lower.includes("sài gòn") || lower.includes("sai gon") || lower.includes("hồ chí minh") || lower.includes("tphcm")) {
-
     return "sen-viet-sai-gon";
-
   }
-
   if (lower.includes("hà nội") || lower.includes("ha noi")) {
-
     return "sen-viet-ha-noi";
-
   }
-
   if (lower.includes("đà nẵng") || lower.includes("da nang")) {
-
     return "sen-viet-da-nang";
-
   }
-
   if (lower.includes("nha trang")) {
-
     return "sen-viet-nha-trang";
-
   }
-
   if (lower.includes("đà lạt") || lower.includes("da lat")) {
-
     return "sen-viet-da-lat";
-
   }
-
   if (lower.includes("gò công") || lower.includes("go cong")) {
-
     return "sen-viet-go-cong";
-
   }
-
   if (lower.includes("an nhơn") || lower.includes("an nhon")) {
-
     return "sen-viet-an-nhon";
-
   }
-
   if (lower.includes("quy nhơn") || lower.includes("quy nhon")) {
-
     return "sen-viet-quy-nhon";
-
   }
-
-  return "sen-viet-an-nhon";
-
+  return "";
 }
 
 
@@ -4226,11 +4197,14 @@ export default function ChatWidget() {
                         .filter(
                           (r: any) =>
                             (r.availableQty === undefined || Number(r.availableQty) > 0) &&
-                            r.isAvailable !== false
+                            r.isAvailable !== false &&
+                            r.hasEnoughRooms !== false
                         )
                         .map((r: any) => ({
                           type: r.roomType || "",
-                          typeName: r.roomTypeName || r.roomType,
+                          typeName: typeof (r.roomTypeName || r.roomType) === "string"
+                            ? String(r.roomTypeName || r.roomType).replace(/(\d+)\.0\b/g, "$1")
+                            : (r.roomTypeName || r.roomType),
                           price: r.pricePerNight || 0,
                           basePrice: typeof r.basePricePerNight === "number" ? r.basePricePerNight : undefined,
                           amenitiesPrice: typeof r.amenitiesPricePerNight === "number" ? r.amenitiesPricePerNight : undefined,
@@ -5129,12 +5103,12 @@ export default function ChatWidget() {
 
                               <Link
 
-                                to={`/checkout?hotel=${bookingCard.hotelSlug || "sen-viet-an-nhon"}&checkIn=${bookingCard.checkInDate || ""}&checkOut=${bookingCard.checkOutDate || ""}&room=${encodeURIComponent(bookingCard.roomTypeName || "Phòng Deluxe")}&roomType=${bookingCard.roomType || "DELUXE"}&roomPrice=${bookingCard.pricePerNight || 1200000}&adults=${bookingCard.adults || 2}&children=${bookingCard.children || 0}&rooms=${bookingCard.rooms || 1}&fullName=${encodeURIComponent(bookingCard.customerName || "")}&phone=${encodeURIComponent(bookingCard.customerPhone || "")}`}
+                                to={`/checkout?hotel=${bookingCard.hotelSlug || (bookingCard as any).branchId || ""}&checkIn=${bookingCard.checkInDate || ""}&checkOut=${bookingCard.checkOutDate || ""}&room=${encodeURIComponent(bookingCard.roomTypeName || "Phòng Deluxe")}&roomType=${bookingCard.roomType || "DELUXE"}&roomPrice=${bookingCard.pricePerNight || 1200000}&adults=${bookingCard.adults || 2}&children=${bookingCard.children || 0}&rooms=${bookingCard.rooms || 1}&fullName=${encodeURIComponent(bookingCard.customerName || "")}&phone=${encodeURIComponent(bookingCard.customerPhone || "")}`}
 
                                 onClick={(e) =>
                                   handleGuestProtectedBooking(
                                     e,
-                                    `/checkout?hotel=${bookingCard.hotelSlug || "sen-viet-an-nhon"}&checkIn=${bookingCard.checkInDate || ""}&checkOut=${bookingCard.checkOutDate || ""}&room=${encodeURIComponent(bookingCard.roomTypeName || "Phòng Deluxe")}&roomType=${bookingCard.roomType || "DELUXE"}&roomPrice=${bookingCard.pricePerNight || 1200000}&adults=${bookingCard.adults || 2}&children=${bookingCard.children || 0}&rooms=${bookingCard.rooms || 1}&fullName=${encodeURIComponent(bookingCard.customerName || "")}&phone=${encodeURIComponent(bookingCard.customerPhone || "")}`
+                                    `/checkout?hotel=${bookingCard.hotelSlug || (bookingCard as any).branchId || ""}&checkIn=${bookingCard.checkInDate || ""}&checkOut=${bookingCard.checkOutDate || ""}&room=${encodeURIComponent(bookingCard.roomTypeName || "Phòng Deluxe")}&roomType=${bookingCard.roomType || "DELUXE"}&roomPrice=${bookingCard.pricePerNight || 1200000}&adults=${bookingCard.adults || 2}&children=${bookingCard.children || 0}&rooms=${bookingCard.rooms || 1}&fullName=${encodeURIComponent(bookingCard.customerName || "")}&phone=${encodeURIComponent(bookingCard.customerPhone || "")}`
                                   )
                                 }
 

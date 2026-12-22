@@ -99,15 +99,8 @@ function getUserStorageKey(email?: string | null): string {
 }
 
 function getSlugFromHotelName(name?: string, branchId?: number): string {
-  if (branchId === 1) return "sen-viet-sai-gon";
-  if (branchId === 2) return "sen-viet-ha-noi";
-  if (branchId === 3) return "sen-viet-da-nang";
-  if (branchId === 4) return "sen-viet-nha-trang";
-  if (branchId === 5) return "sen-viet-da-lat";
-  if (branchId === 6) return "sen-viet-go-cong";
-  if (branchId === 7) return "sen-viet-an-nhon";
-  if (branchId === 8) return "sen-viet-quy-nhon";
-  if (!name) return "sen-viet-an-nhon";
+  if (branchId && branchId > 0) return String(branchId);
+  if (!name) return "";
   const lower = name.toLowerCase();
   if (lower.includes("sài gòn") || lower.includes("sai gon")) return "sen-viet-sai-gon";
   if (lower.includes("hà nội") || lower.includes("ha noi")) return "sen-viet-ha-noi";
@@ -115,8 +108,9 @@ function getSlugFromHotelName(name?: string, branchId?: number): string {
   if (lower.includes("nha trang")) return "sen-viet-nha-trang";
   if (lower.includes("đà lạt") || lower.includes("da lat")) return "sen-viet-da-lat";
   if (lower.includes("gò công") || lower.includes("go cong")) return "sen-viet-go-cong";
+  if (lower.includes("an nhơn") || lower.includes("an nhon")) return "sen-viet-an-nhon";
   if (lower.includes("quy nhơn") || lower.includes("quy nhon")) return "sen-viet-quy-nhon";
-  return "sen-viet-an-nhon";
+  return "";
 }
 
 function escapeHtml(text: string): string {
@@ -925,11 +919,20 @@ export default function AiChatPage() {
                     customerPhone: m.state.guestInfo?.phone,
                     roomOptions:
                       m.state.availableRooms && m.state.availableRooms.length > 0
-                        ? m.state.availableRooms.map((r: any) => ({
-                            type: r.roomType || "",
-                            typeName: r.roomTypeName || r.roomType,
-                            price: r.pricePerNight || 0,
-                          }))
+                        ? m.state.availableRooms
+                            .filter(
+                              (r: any) =>
+                                (r.availableQty === undefined || Number(r.availableQty) > 0) &&
+                                r.isAvailable !== false &&
+                                r.hasEnoughRooms !== false
+                            )
+                            .map((r: any) => ({
+                              type: r.roomType || "",
+                              typeName: typeof (r.roomTypeName || r.roomType) === "string"
+                                ? String(r.roomTypeName || r.roomType).replace(/(\d+)\.0\b/g, "$1")
+                                : (r.roomTypeName || r.roomType),
+                              price: r.pricePerNight || 0,
+                            }))
                         : [],
                   };
                 }
