@@ -25,4 +25,9 @@ dist-ssr
 *.sw?
 
 .config/
-!.env
+.env
+run.bat
+*.tmp
+.codegraph/
+.agents/
+.builder/
